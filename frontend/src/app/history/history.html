@@ -1,0 +1,53 @@
+<div class="history-container">
+  <header class="history-header">
+    <h1>🐱 Scan History</h1>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="logout()">Logout</button>
+      <button class="btn btn-primary" (click)="newScan()">New Scan</button>
+    </div>
+  </header>
+
+  @if (loading) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading your scans...</p>
+    </div>
+  } @else if (error) {
+    <div class="alert error">{{ error }}</div>
+  } @else if (history.length === 0) {
+    <div class="empty-state">
+      <p class="empty-message">No scans yet</p>
+      <p class="empty-hint">Scan a website to see your history here</p>
+      <button class="btn btn-primary" (click)="newScan()">Scan Your First Site</button>
+    </div>
+  } @else {
+    <div class="history-list">
+      @for (scan of history; track scan._id) {
+        <article class="history-item" (click)="viewScan(scan._id)">
+          <div class="scan-info">
+            <div class="scan-url">{{ scan.url }}</div>
+            <div class="scan-meta">
+              <span class="scan-date">{{ formatDate(scan.scannedAt) }}</span>
+              <span class="scan-score">{{ scan.score }} / {{ scan.maxScore }}</span>
+            </div>
+          </div>
+          <div class="grade-badge" [class]="getGradeClass(scan.grade)">
+            {{ scan.grade }}
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (totalPages > 1) {
+      <nav class="pagination">
+        <button class="btn btn-secondary" (click)="prevPage()" [disabled]="page === 1">
+          ← Previous
+        </button>
+        <span class="page-info">Page {{ page }} of {{ totalPages }} ({{ total }} total)</span>
+        <button class="btn btn-secondary" (click)="nextPage()" [disabled]="page === totalPages">
+          Next →
+        </button>
+      </nav>
+    }
+  }
+</div>

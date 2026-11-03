@@ -1,0 +1,60 @@
+@if (result) {
+  <div class="report-card-container">
+    <header class="report-header">
+      <button class="btn-back" (click)="goBack()">← Back</button>
+      <h1>🐱 Moat Cat</h1>
+      <p class="subtitle">Security Header Report</p>
+    </header>
+
+    <main class="report-main">
+      <section class="grade-section">
+        <div class="grade-badge" [class]="getGradeClass(result.grade)">
+          <span class="grade-letter">{{ result.grade }}</span>
+          <span class="grade-score">{{ result.score }} / {{ result.maxScore }}</span>
+        </div>
+        <p class="cat-message">{{ result.catMessage }}</p>
+        <p class="scanned-info">
+          Scanned: {{ result.url }} • {{ result.scannedAt | date: 'medium' }}
+        </p>
+      </section>
+
+      <section class="headers-section">
+        <h2>Header Details</h2>
+        <div class="headers-list">
+          @for (header of result.headers; track header.name) {
+            <article class="header-card" [class]="getStatusClass(header.status)">
+              <header class="header-card-header">
+                <h3>{{ formatHeaderName(header.name) }}</h3>
+                <span class="status-badge" [class]="getStatusClass(header.status)">
+                  {{ header.status | titlecase }}
+                </span>
+              </header>
+
+              @if (header.present) {
+                <div class="header-value">
+                  <code>{{ header.value || '(empty)' }}</code>
+                </div>
+              } @else {
+                <div class="header-value missing">
+                  <em>Header not present</em>
+                </div>
+              }
+
+              <details class="explanation">
+                <summary>Why this matters</summary>
+                <div class="explanation-content">
+                  <p>{{ header.explanation }}</p>
+                  <div class="fix"><strong>How to fix:</strong> {{ header.fix }}</div>
+                </div>
+              </details>
+            </article>
+          }
+        </div>
+      </section>
+
+      <section class="actions">
+        <button class="btn btn-primary" (click)="goBack()">Scan Another Site</button>
+      </section>
+    </main>
+  </div>
+}

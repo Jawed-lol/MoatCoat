@@ -1,0 +1,75 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <header class="auth-header">
+      <h1>🐱 Moat Cat</h1>
+      <p>Create your account to track scans</p>
+    </header>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="auth-form">
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="you@example.com"
+          [class.error]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched"
+        />
+        @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
+          <span class="error-message">Valid email required</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="••••••••"
+          [class.error]="
+            registerForm.get('password')?.invalid && registerForm.get('password')?.touched
+          "
+        />
+        @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
+          <span class="error-message">Password must be at least 8 characters</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="confirmPassword">Confirm Password</label>
+        <input
+          id="confirmPassword"
+          type="password"
+          formControlName="confirmPassword"
+          placeholder="••••••••"
+          [class.error]="
+            registerForm.hasError('mismatch') && registerForm.get('confirmPassword')?.touched
+          "
+        />
+        @if (registerForm.hasError('mismatch') && registerForm.get('confirmPassword')?.touched) {
+          <span class="error-message">Passwords do not match</span>
+        }
+      </div>
+
+      @if (error) {
+        <div class="alert error">{{ error }}</div>
+      }
+
+      <button type="submit" class="btn btn-primary" [disabled]="registerForm.invalid || loading">
+        @if (loading) {
+          <span class="spinner"></span> Creating account...
+        } @else {
+          Create Account
+        }
+      </button>
+    </form>
+
+    <footer class="auth-footer">
+      <p>
+        Already have an account?
+        <button type="button" (click)="goToLogin()" class="link-btn">Sign in</button>
+      </p>
+    </footer>
+  </div>
+</div>

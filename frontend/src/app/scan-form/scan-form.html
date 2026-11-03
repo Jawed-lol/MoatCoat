@@ -1,0 +1,55 @@
+<div class="scan-form-container">
+  <header class="hero">
+    <h1>🐱 Moat Cat</h1>
+    <p class="tagline">Security Header Scanner</p>
+  </header>
+
+  <main class="card">
+    <form [formGroup]="scanForm" (ngSubmit)="onSubmit()" class="scan-form">
+      <div class="form-group">
+        <label for="url">Enter a website URL</label>
+        <div class="input-wrapper">
+          <input
+            id="url"
+            type="url"
+            formControlName="url"
+            placeholder="https://example.com"
+            [class.error]="scanForm.get('url')?.invalid && scanForm.get('url')?.touched"
+          />
+          <span class="icon">🔍</span>
+        </div>
+        @if (scanForm.get('url')?.invalid && scanForm.get('url')?.touched) {
+          <span class="error-message">Please enter a valid URL (http:// or https://)</span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary" [disabled]="scanForm.invalid || loading">
+        @if (loading) {
+          <span class="spinner"></span> Scanning...
+        } @else {
+          Scan Headers
+        }
+      </button>
+
+      @if (error) {
+        <div class="alert error">{{ error }}</div>
+      }
+    </form>
+
+    <div class="info">
+      <p>Moat Cat checks 6 security headers and grades your site A+ to F.</p>
+      <ul>
+        <li>HSTS (Strict-Transport-Security)</li>
+        <li>CSP (Content-Security-Policy)</li>
+        <li>X-Frame-Options</li>
+        <li>X-Content-Type-Options</li>
+        <li>Referrer-Policy</li>
+        <li>Permissions-Policy</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Open source • <a href="https://github.com/Jawed-lol/MoatCoat" target="_blank">GitHub</a></p>
+  </footer>
+</div>

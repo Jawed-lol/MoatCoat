@@ -1,0 +1,57 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <header class="auth-header">
+      <h1>🐱 Moat Cat</h1>
+      <p>Sign in to save your scans</p>
+    </header>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="auth-form">
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="you@example.com"
+          [class.error]="loginForm.get('email')?.invalid && loginForm.get('email')?.touched"
+        />
+        @if (loginForm.get('email')?.invalid && loginForm.get('email')?.touched) {
+          <span class="error-message">Valid email required</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="••••••••"
+          [class.error]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
+        />
+        @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
+          <span class="error-message">Password must be at least 8 characters</span>
+        }
+      </div>
+
+      @if (error) {
+        <div class="alert error">{{ error }}</div>
+      }
+
+      <button type="submit" class="btn btn-primary" [disabled]="loginForm.invalid || loading">
+        @if (loading) {
+          <span class="spinner"></span> Signing in...
+        } @else {
+          Sign In
+        }
+      </button>
+    </form>
+
+    <footer class="auth-footer">
+      <p>
+        Don't have an account?
+        <button type="button" (click)="goToRegister()" class="link-btn">Sign up</button>
+      </p>
+    </footer>
+  </div>
+</div>

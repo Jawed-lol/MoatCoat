@@ -2,6 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
+import { ScanService } from '../shared/services/scan.service';
 import { ScanResult } from '../shared/models/scan-result';
 
 @Component({
@@ -15,22 +16,29 @@ export class ReportCardComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private auth = inject(AuthService);
+  private scanService = inject(ScanService);
 
   result: ScanResult | null = null;
   loading = false;
   error: string | null = null;
 
   ngOnInit(): void {
-    // Check if we have result in navigation state (from scan form)
+    // Priority 1: Check navigation state (from scan form)
     const navigation = this.router.getCurrentNavigation();
     const stateResult = navigation?.extras?.state?.['result'];
-
     if (stateResult) {
       this.result = stateResult;
       return;
     }
 
-    // Otherwise, check if we have an ID param (from history)
+    // Priority 2: Check last result from service (for page refresh)
+    const lastResult = this.scanService.getLastResult();
+    if (lastResult) {
+      this.result = lastResult;
+      return;
+    }
+
+    // Priority 3: Check for ID param (from history)
     this.route.params.subscribe((params) => {
       if (params['id']) {
         this.loadFromHistory(params['id']);
@@ -53,7 +61,6 @@ export class ReportCardComponent implements OnInit {
         return res.json();
       })
       .then((scan: any) => {
-        // Convert history format to ScanResult format
         this.result = {
           url: scan.url,
           scannedAt: scan.scannedAt,

@@ -1,0 +1,123 @@
+<header class="hero" id="home">
+  <nav class="nav">
+    <a class="logo" href="#">🐱 Moat Cat</a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#stats">Stats</a>
+      <a routerLink="/login">Login</a>
+      <a routerLink="/register" class="btn btn-primary">Get Started</a>
+    </div>
+  </nav>
+
+  <div class="hero-content">
+    <h1>Security Header Scanner for Modern Web</h1>
+    <p class="hero-subtitle">
+      Moat Cat scans your website's security headers and gives you an instant grade. Find
+      vulnerabilities before attackers do.
+    </p>
+    <div class="hero-actions">
+      <button class="btn btn-primary btn-lg" (click)="scrollToScan()">Scan Your Site Free</button>
+      <a routerLink="/login" class="btn btn-secondary btn-lg">Sign In</a>
+    </div>
+    <p class="hero-trust">No account required • Results in seconds • Privacy first</p>
+  </div>
+
+  <div class="hero-demo">
+    <div class="demo-card">
+      <div class="demo-header">
+        <span class="demo-dots"><span></span><span></span><span></span></span>
+        <span class="demo-url">https://your-site.com</span>
+      </div>
+      <div class="demo-result">
+        <div class="demo-grade grade-b">B+</div>
+        <div class="demo-score">87/100</div>
+      </div>
+      <div class="demo-headers">
+        <div class="demo-header-item full">CSP <span class="badge full">Full</span></div>
+        <div class="demo-header-item full">HSTS <span class="badge full">Full</span></div>
+        <div class="demo-header-item full">X-Frame <span class="badge full">Full</span></div>
+        <div class="demo-header-item partial">CSP <span class="badge partial">Partial</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="features" class="features">
+  <div class="container">
+    <header class="section-header">
+      <h2>Why Moat Cat?</h2>
+      <p>Comprehensive security header analysis with actionable insights</p>
+    </header>
+
+    <div class="features-grid">
+      @for (feature of features; track feature.title) {
+        <article class="feature-card">
+          <div class="feature-icon">{{ feature.icon }}</div>
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.description }}</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<section id="stats" class="stats">
+  <div class="container">
+    <div class="stats-grid">
+      @for (stat of stats; track stat.label) {
+        <div class="stat-item">
+          <div class="stat-value">{{ stat.value }}</div>
+          <div class="stat-label">{{ stat.label }}</div>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<section id="scan-section" class="scan-cta">
+  <div class="container">
+    <div class="cta-card">
+      <h2>Ready to Scan Your Site?</h2>
+      <p>Enter any URL and get instant security header analysis with actionable fixes</p>
+      <button class="btn btn-primary btn-xl" (click)="scrollToScan()">Start Free Scan</button>
+      <p class="cta-note">No account required • Results in seconds • No data stored</p>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <span class="logo">🐱 Moat Cat</span>
+        <p>Security header scanner for developers who care about web security.</p>
+      </div>
+      <nav class="footer-nav">
+        <div class="footer-section">
+          <h4>Product</h4>
+          <a routerLink="/">Scanner</a>
+          <a routerLink="/history">History</a>
+          <a routerLink="/compare">Compare</a>
+        </div>
+        <div class="footer-section">
+          <h4>Resources</h4>
+          <a routerLink="/login">Login</a>
+          <a routerLink="/register">Register</a>
+          <a href="/api-docs" target="_blank">API Docs</a>
+        </div>
+        <div class="footer-section">
+          <h4>Security</h4>
+          <a href="#">Privacy Policy</a>
+          <a href="#">Terms of Service</a>
+          <a href="#">Security</a>
+        </div>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <p>
+        Built with Angular 18, Express, MongoDB & Chart.js • Open source on
+        <a href="https://github.com/Jawed-lol/MoatCoat" target="_blank">GitHub</a>
+      </p>
+    </div>
+  </div>
+</footer>

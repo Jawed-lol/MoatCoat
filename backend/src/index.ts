@@ -25,6 +25,7 @@ import {
   updateScheduleController,
   deleteScheduleController,
 } from './schedule/schedule.controller.js';
+import { setupSwagger } from './swagger.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -41,6 +42,9 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 app.use(rateLimit);
+
+// Swagger UI
+setupSwagger(app);
 
 // Health check
 app.get('/health', (_req, res) => {
@@ -82,6 +86,7 @@ connectDB()
   .then(() => {
     app.listen(PORT, () => {
       console.log(`Moat Cat backend running on http://localhost:${PORT}`);
+      console.log(`Swagger UI available at http://localhost:${PORT}/api-docs`);
     });
   })
   .catch((err) => {

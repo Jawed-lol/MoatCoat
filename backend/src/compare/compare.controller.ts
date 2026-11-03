@@ -7,14 +7,30 @@ import {
 import { AuthRequest } from '../auth/auth.middleware.js';
 import { Response } from 'express';
 
+function getQueryParam(
+  query: Record<string, string | string[] | undefined>,
+  key: string
+): string | undefined {
+  const value = query[key];
+  if (Array.isArray(value)) {
+    return value[0];
+  }
+  if (typeof value === 'string') {
+    return value;
+  }
+  return undefined;
+}
+
 export async function compareController(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const scanId1 = Array.isArray(req.query.scanId1)
-      ? req.query.scanId1[0]
-      : (req.query.scanId1 as string);
-    const scanId2 = Array.isArray(req.query.scanId2)
-      ? req.query.scanId2[0]
-      : (req.query.scanId2 as string);
+    const scanId1 = getQueryParam(
+      req.query as Record<string, string | string[] | undefined>,
+      'scanId1'
+    );
+    const scanId2 = getQueryParam(
+      req.query as Record<string, string | string[] | undefined>,
+      'scanId2'
+    );
 
     if (!scanId1 || !scanId2) {
       res.status(400).json({ error: 'Both scanId1 and scanId2 required' });

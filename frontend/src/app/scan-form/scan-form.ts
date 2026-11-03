@@ -39,7 +39,8 @@ export class ScanFormComponent {
     this.scanService.scan(request, this.auth.getAuthHeaders()).subscribe({
       next: (result) => {
         this.loading = false;
-        this.router.navigate(['/scan'], { state: { result } });
+        this.scanService.setLastResult(result);
+        this.router.navigate(['/scan/result'], { state: { result } });
       },
       error: (err) => {
         this.loading = false;

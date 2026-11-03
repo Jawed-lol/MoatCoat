@@ -26,7 +26,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 }
 
 export function generateToken(user: User): AuthTokens {
-  const payload = { userId: user._id!.toString(), email: user.email };
+  const payload = { userId: user._id?.toString() ?? '', email: user.email };
   const accessToken = jwt.sign(payload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
   return { accessToken, expiresIn: 7 * 24 * 60 * 60 }; // 7 days in seconds
 }

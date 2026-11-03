@@ -2,9 +2,9 @@ import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService } from '../shared/services/auth.service';
-import { ApiService } from '../shared/services/api.service';
-import { CompareResult } from '../shared/models/scan-result';
+import { AuthService } from '../shared/services/auth.service.ts';
+import { ApiService } from '../shared/services/api.service.ts';
+import { CompareResult } from '../shared/models/scan-result.ts';
 
 @Component({
   selector: 'app-compare',

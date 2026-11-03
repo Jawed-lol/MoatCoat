@@ -2,17 +2,18 @@ import { connectDB } from '../db/mongo.js';
 import { getDueSchedules, updateScheduleAfterRun } from './schedule.service.js';
 import { scanUrl } from '../scan/scan.service.js';
 import { saveScan } from '../history/history.service.js';
+import { logger } from '../utils/logger.js';
 
 const CRON_INTERVAL_MS = 60_000; // Check every minute
 
 async function runCron(): Promise<void> {
-  console.log(`[${new Date().toISOString()}] Cron worker started`);
+  logger.info('Cron worker started');
 
   try {
     await connectDB();
-    console.log(`[${new Date().toISOString()}] Connected to MongoDB`);
+    logger.info('Connected to MongoDB');
   } catch (err) {
-    console.error('Failed to connect to MongoDB:', err);
+    logger.error('Failed to connect to MongoDB', { error: err });
     process.exit(1);
   }
 
@@ -24,13 +25,11 @@ async function runCron(): Promise<void> {
         return;
       }
 
-      console.log(`[${new Date().toISOString()}] Found ${dueSchedules.length} due schedule(s)`);
+      logger.info(`Found ${dueSchedules.length} due schedule(s)`);
 
       for (const schedule of dueSchedules) {
         try {
-          console.log(
-            `[${new Date().toISOString()}] Running scheduled scan for ${schedule.url} (schedule: ${schedule._id})`
-          );
+          logger.info(`Running scheduled scan for ${schedule.url} (schedule: ${schedule._id})`);
 
           const result = await scanUrl(schedule.url);
 
@@ -44,29 +43,23 @@ async function runCron(): Promise<void> {
             scheduledScanId: schedule._id,
           });
 
-          await updateScheduleAfterRun(schedule._id!);
+          if (!schedule._id) return;
+          await updateScheduleAfterRun(schedule._id);
 
-          console.log(
-            `[${new Date().toISOString()}] Completed scheduled scan for ${schedule.url} (grade: ${result.grade}, score: ${result.score})`
-          );
+          logger.info(`Completed scheduled scan for ${schedule.url} (grade: ${result.grade}, score: ${result.score})`);
         } catch (err) {
-          console.error(
-            `[${new Date().toISOString()}] Error running scheduled scan ${schedule._id}:`,
-            err
-          );
+          logger.error(`Error running scheduled scan ${schedule._id}`, { error: err });
         }
       }
     } catch (err) {
-      console.error(`[${new Date().toISOString()}] Error in cron worker:`, err);
+      logger.error('Error in cron worker', { error: err });
     }
   }, CRON_INTERVAL_MS);
 
-  console.log(
-    `[${new Date().toISOString()}] Cron worker running (interval: ${CRON_INTERVAL_MS}ms)`
-  );
+  logger.info(`Cron worker running (interval: ${CRON_INTERVAL_MS}ms)`);
 }
 
 runCron().catch((err) => {
-  console.error('Failed to start cron worker:', err);
+  logger.error('Failed to start cron worker', { error: err });
   process.exit(1);
 });

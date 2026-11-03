@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ScanForm } from './scan-form';
+import { ScanFormComponent } from './scan-form';
 
-describe('ScanForm', () => {
-  let component: ScanForm;
-  let fixture: ComponentFixture<ScanForm>;
+describe('ScanFormComponent', () => {
+  let component: ScanFormComponent;
+  let fixture: ComponentFixture<ScanFormComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ScanForm],
+      imports: [ScanFormComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ScanForm);
+    fixture = TestBed.createComponent(ScanFormComponent);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {

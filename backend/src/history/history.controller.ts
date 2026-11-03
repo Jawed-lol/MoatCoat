@@ -6,7 +6,7 @@ export async function historyListController(req: AuthRequest, res: Response): Pr
   try {
     const page = Math.max(1, parseInt((req.query.page as string) || '1', 10));
     const limit = Math.min(50, Math.max(1, parseInt((req.query.limit as string) || '20', 10)));
-    const result = await getScanHistory(req.user!.userId, page, limit);
+    const result = await getScanHistory(req.user?.userId ?? '', page, limit);
     res.json(result);
   } catch {
     res.status(500).json({ error: 'Failed to fetch history' });
@@ -22,7 +22,7 @@ export async function historyDetailController(req: AuthRequest, res: Response): 
       return;
     }
 
-    const scan = await getScanById(req.user!.userId, scanId);
+    const scan = await getScanById(req.user?.userId ?? '', scanId);
     if (!scan) {
       res.status(404).json({ error: 'Scan not found' });
       return;
@@ -43,7 +43,7 @@ export async function historyChartController(req: AuthRequest, res: Response): P
       return;
     }
 
-    const chartData = await getScanHistoryByUrl(req.user!.userId, decodeURIComponent(decodedUrl));
+    const chartData = await getScanHistoryByUrl(req.user?.userId ?? '', decodeURIComponent(decodedUrl));
     res.json(chartData);
   } catch {
     res.status(500).json({ error: 'Failed to fetch chart data' });

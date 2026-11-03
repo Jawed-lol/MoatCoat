@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Compare } from './compare';
+import { CompareComponent } from './compare';
 
-describe('Compare', () => {
-  let component: Compare;
-  let fixture: ComponentFixture<Compare>;
+describe('CompareComponent', () => {
+  let component: CompareComponent;
+  let fixture: ComponentFixture<CompareComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Compare],
+      imports: [CompareComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Compare);
+    fixture = TestBed.createComponent(CompareComponent);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {

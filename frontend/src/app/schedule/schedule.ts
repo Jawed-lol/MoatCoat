@@ -1,9 +1,9 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { AuthService } from '../shared/services/auth.service';
-import { ApiService } from '../shared/services/api.service';
-import { ScheduledScan } from '../shared/models/scan-result';
+import { AuthService } from '../shared/services/auth.service.ts';
+import { ApiService } from '../shared/services/api.service.ts';
+import { ScheduledScan } from '../shared/models/scan-result.ts';
 
 @Component({
   selector: 'app-schedule',

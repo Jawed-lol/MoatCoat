@@ -20,7 +20,7 @@ export async function createScheduleController(req: AuthRequest, res: Response):
       return;
     }
 
-    const schedule = await createSchedule(req.user!.userId, { url, frequency });
+    const schedule = await createSchedule(req.user?.userId ?? '', { url, frequency });
     res.status(201).json(schedule);
   } catch {
     res.status(500).json({ error: 'Failed to create schedule' });
@@ -31,7 +31,7 @@ export async function listSchedulesController(req: AuthRequest, res: Response): 
   try {
     const page = Math.max(1, parseInt((req.query.page as string) || '1', 10));
     const limit = Math.min(50, Math.max(1, parseInt((req.query.limit as string) || '20', 10)));
-    const result = await getSchedules(req.user!.userId, page, limit);
+    const result = await getSchedules(req.user?.userId ?? '', page, limit);
     res.json(result);
   } catch {
     res.status(500).json({ error: 'Failed to list schedules' });
@@ -46,7 +46,7 @@ export async function getScheduleController(req: AuthRequest, res: Response): Pr
       res.status(400).json({ error: 'Schedule ID required' });
       return;
     }
-    const schedule = await getScheduleById(req.user!.userId, scheduleId);
+    const schedule = await getScheduleById(req.user?.userId ?? '', scheduleId);
     if (!schedule) {
       res.status(404).json({ error: 'Schedule not found' });
       return;
@@ -66,7 +66,7 @@ export async function updateScheduleController(req: AuthRequest, res: Response):
       return;
     }
     const { frequency, isActive } = req.body;
-    const schedule = await updateSchedule(req.user!.userId, scheduleId, { frequency, isActive });
+    const schedule = await updateSchedule(req.user?.userId ?? '', scheduleId, { frequency, isActive });
     if (!schedule) {
       res.status(404).json({ error: 'Schedule not found' });
       return;
@@ -85,7 +85,7 @@ export async function deleteScheduleController(req: AuthRequest, res: Response):
       res.status(400).json({ error: 'Schedule ID required' });
       return;
     }
-    const deleted = await deleteSchedule(req.user!.userId, scheduleId);
+    const deleted = await deleteSchedule(req.user?.userId ?? '', scheduleId);
     if (!deleted) {
       res.status(404).json({ error: 'Schedule not found' });
       return;

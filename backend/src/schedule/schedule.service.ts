@@ -147,6 +147,8 @@ function calculateNextRun(base: Date, frequency: ScheduleFrequency): Date {
     case 'monthly':
       next.setMonth(next.getMonth() + 1);
       break;
+    default:
+      throw new Error(`Unknown schedule frequency: ${frequency}`);
   }
   next.setHours(base.getHours(), base.getMinutes(), base.getSeconds(), 0);
   return next;

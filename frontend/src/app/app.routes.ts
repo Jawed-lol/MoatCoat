@@ -1,14 +1,14 @@
 import { Routes } from '@angular/router';
-import { ScanFormComponent } from './scan-form/scan-form';
-import { ReportCardComponent } from './report-card/report-card';
-import { LoginComponent } from './login/login';
-import { RegisterComponent } from './register/register';
-import { HistoryComponent } from './history/history';
-import { MarketingComponent } from './marketing/marketing';
-import { CompareComponent } from './compare/compare';
-import { ScheduleComponent } from './schedule/schedule';
-import { ShareComponent } from './share/share';
-import { AuthService } from './shared/services/auth.service';
+import { ScanFormComponent } from './scan-form/scan-form.ts';
+import { ReportCardComponent } from './report-card/report-card.ts';
+import { LoginComponent } from './login/login.ts';
+import { RegisterComponent } from './register/register.ts';
+import { HistoryComponent } from './history/history.ts';
+import { MarketingComponent } from './marketing/marketing.ts';
+import { CompareComponent } from './compare/compare.ts';
+import { ScheduleComponent } from './schedule/schedule.ts';
+import { ShareComponent } from './share/share.ts';
+import { AuthService } from './shared/services/auth.service.ts';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 

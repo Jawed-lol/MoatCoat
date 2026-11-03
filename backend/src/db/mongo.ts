@@ -1,6 +1,7 @@
 import { MongoClient, Db, Collection } from 'mongodb';
 import { User } from '../auth/user.model.js';
 import { ScanHistory } from '../history/history.model.js';
+import { logger } from '../utils/logger.js';
 
 let db: Db | null = null;
 let client: MongoClient | null = null;
@@ -24,7 +25,7 @@ export async function connectDB(): Promise<Db> {
   await db.collection<ScanHistory>('scans').createIndex({ userId: 1, scannedAt: -1 });
   await db.collection<ScanHistory>('scans').createIndex({ userId: 1, url: 1 });
 
-  console.log(`Connected to MongoDB: ${dbName}`);
+  logger.info(`Connected to MongoDB: ${dbName}`);
   return db;
 }
 

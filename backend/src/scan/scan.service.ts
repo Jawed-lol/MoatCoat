@@ -20,7 +20,6 @@ export interface ScanResult {
   catMessage: string;
 }
 
-// Helper: case-insensitive header lookup
 function getHeader(headers: Record<string, string>, name: string): string {
   const lower = Object.fromEntries(
     Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])
@@ -47,7 +46,7 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
   const headers = [
     {
       name: 'Content-Security-Policy',
-      present: !!getHeader(headerMap, 'Content-Security-Policy'),
+      present: Boolean(getHeader(headerMap, 'Content-Security-Policy')),
       value: getHeader(headerMap, 'Content-Security-Policy'),
       status: scoringResult.breakdown['Content-Security-Policy'].status,
       score: scoringResult.breakdown['Content-Security-Policy'].score,
@@ -57,7 +56,7 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
     },
     {
       name: 'Strict-Transport-Security',
-      present: !!getHeader(headerMap, 'Strict-Transport-Security'),
+      present: Boolean(getHeader(headerMap, 'Strict-Transport-Security')),
       value: getHeader(headerMap, 'Strict-Transport-Security'),
       status: scoringResult.breakdown['Strict-Transport-Security'].status,
       score: scoringResult.breakdown['Strict-Transport-Security'].score,
@@ -67,7 +66,7 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
     },
     {
       name: 'X-Frame-Options',
-      present: !!getHeader(headerMap, 'X-Frame-Options'),
+      present: Boolean(getHeader(headerMap, 'X-Frame-Options')),
       value: getHeader(headerMap, 'X-Frame-Options'),
       status: scoringResult.breakdown['X-Frame-Options'].status,
       score: scoringResult.breakdown['X-Frame-Options'].score,
@@ -77,7 +76,7 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
     },
     {
       name: 'X-Content-Type-Options',
-      present: !!getHeader(headerMap, 'X-Content-Type-Options'),
+      present: Boolean(getHeader(headerMap, 'X-Content-Type-Options')),
       value: getHeader(headerMap, 'X-Content-Type-Options'),
       status: scoringResult.breakdown['X-Content-Type-Options'].status,
       score: scoringResult.breakdown['X-Content-Type-Options'].score,
@@ -87,7 +86,7 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
     },
     {
       name: 'Referrer-Policy',
-      present: !!getHeader(headerMap, 'Referrer-Policy'),
+      present: Boolean(getHeader(headerMap, 'Referrer-Policy')),
       value: getHeader(headerMap, 'Referrer-Policy'),
       status: scoringResult.breakdown['Referrer-Policy'].status,
       score: scoringResult.breakdown['Referrer-Policy'].score,
@@ -97,7 +96,7 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
     },
     {
       name: 'Permissions-Policy',
-      present: !!getHeader(headerMap, 'Permissions-Policy'),
+      present: Boolean(getHeader(headerMap, 'Permissions-Policy')),
       value: getHeader(headerMap, 'Permissions-Policy'),
       status: scoringResult.breakdown['Permissions-Policy'].status,
       score: scoringResult.breakdown['Permissions-Policy'].score,

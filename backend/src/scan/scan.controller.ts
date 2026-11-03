@@ -33,7 +33,7 @@ export async function scanController(req: AuthRequest, res: Response): Promise<v
           headers: result.headers,
           catMessage: result.catMessage,
         });
-        historyId = history._id!.toString();
+        historyId = history._id?.toString() ?? '';
       } catch (e) {
         console.error('Failed to save scan to history:', e);
       }

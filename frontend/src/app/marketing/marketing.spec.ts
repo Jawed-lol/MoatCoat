@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Marketing } from './marketing';
+import { MarketingComponent } from './marketing';
 
-describe('Marketing', () => {
-  let component: Marketing;
-  let fixture: ComponentFixture<Marketing>;
+describe('MarketingComponent', () => {
+  let component: MarketingComponent;
+  let fixture: ComponentFixture<MarketingComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Marketing],
+      imports: [MarketingComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Marketing);
+    fixture = TestBed.createComponent(MarketingComponent);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {

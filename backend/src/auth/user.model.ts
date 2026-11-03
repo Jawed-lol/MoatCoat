@@ -21,7 +21,7 @@ export interface AuthTokens {
 
 export function toUserResponse(user: User): UserResponse {
   return {
-    id: user._id!.toString(),
+    id: user._id?.toString() ?? '',
     email: user.email,
     createdAt: user.createdAt,
   };

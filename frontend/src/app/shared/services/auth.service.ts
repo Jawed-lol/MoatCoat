@@ -2,7 +2,7 @@ import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, catchError, throwError } from 'rxjs';
-import { UserResponse, AuthTokens } from '../../shared/models/scan-result';
+import { UserResponse, AuthTokens } from '../../shared/models/scan-result.ts';
 
 interface AuthState {
   user: UserResponse | null;

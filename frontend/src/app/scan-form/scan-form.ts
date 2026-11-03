@@ -2,9 +2,9 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ScanService } from '../shared/services/scan.service';
-import { AuthService } from '../shared/services/auth.service';
-import { ScanRequest } from '../shared/models/scan-result';
+import { ScanService } from '../shared/services/scan.service.ts';
+import { AuthService } from '../shared/services/auth.service.ts';
+import { ScanRequest } from '../shared/models/scan-result.ts';
 
 @Component({
   selector: 'app-scan-form',

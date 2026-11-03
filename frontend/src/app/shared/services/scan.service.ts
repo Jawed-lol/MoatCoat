@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
-import { ScanResult, ScanRequest } from '../../shared/models/scan-result';
+import { ScanResult, ScanRequest } from '../../shared/models/scan-result.ts';
 
 const LAST_RESULT_KEY = 'moatcat_last_scan_result';
 

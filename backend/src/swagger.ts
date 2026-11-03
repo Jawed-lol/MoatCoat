@@ -1,4 +1,5 @@
 import swaggerUi from 'swagger-ui-express';
+import { logger } from './utils/logger.js';
 
 const swaggerDocument = {
   openapi: '3.0.0',
@@ -671,5 +672,5 @@ export function setupSwagger(app: any): void {
       customSiteTitle: 'Moat Cat API Documentation',
     })
   );
-  console.log('Swagger UI available at /api-docs');
+  logger.info('Swagger UI available at /api-docs');
 }

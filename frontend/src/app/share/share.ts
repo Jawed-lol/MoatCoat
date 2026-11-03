@@ -1,8 +1,8 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ApiService } from '../shared/services/api.service';
-import { ScanResult } from '../shared/models/scan-result';
+import { ApiService } from '../shared/services/api.service.ts';
+import { ScanResult } from '../shared/models/scan-result.ts';
 
 @Component({
   selector: 'app-share',

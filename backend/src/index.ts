@@ -2,6 +2,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import { connectDB } from './db/mongo.js';
+import { logger } from './utils/logger.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { validateScanRequest } from './middleware/validation.js';
 import { scanController } from './scan/scan.controller.js';
@@ -85,12 +86,12 @@ app.use((_req, res) => {
 connectDB()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`Moat Cat backend running on http://localhost:${PORT}`);
-      console.log(`Swagger UI available at http://localhost:${PORT}/api-docs`);
+      logger.info(`Moat Cat backend running on http://localhost:${PORT}`);
+      logger.info(`Swagger UI available at http://localhost:${PORT}/api-docs`);
     });
   })
   .catch((err) => {
-    console.error('Failed to connect to MongoDB:', err);
+    logger.error('Failed to connect to MongoDB', { error: err });
     process.exit(1);
   });
 

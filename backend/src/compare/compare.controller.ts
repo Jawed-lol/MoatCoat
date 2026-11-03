@@ -65,14 +65,14 @@ export async function compareController(req: AuthRequest, res: Response): Promis
 
     res.json({
       scan1: {
-        id: scan1._id!.toString(),
+        id: scan1._id?.toString() ?? '',
         url: scan1.url,
         grade: scan1.grade,
         score: scan1.score,
         scannedAt: scan1.scannedAt,
       },
       scan2: {
-        id: scan2._id!.toString(),
+        id: scan2._id?.toString() ?? '',
         url: scan2.url,
         grade: scan2.grade,
         score: scan2.score,
@@ -117,7 +117,7 @@ export async function shareController(req: AuthRequest, res: Response): Promise<
       return;
     }
 
-    const token = await generateShareToken(scanId, req.user!.userId);
+    const token = await generateShareToken(scanId, req.user?.userId ?? '');
     const shareUrl = `${req.protocol}://${req.get('host')}/share/${token}`;
 
     res.json({ shareToken: token, shareUrl });
@@ -140,7 +140,7 @@ export async function revokeShareController(req: AuthRequest, res: Response): Pr
       return;
     }
 
-    await revokeShareToken(scanId, req.user!.userId);
+    await revokeShareToken(scanId, req.user?.userId ?? '');
     res.json({ success: true });
   } catch {
     res.status(500).json({ error: 'Failed to revoke share link' });

@@ -27,8 +27,7 @@ export class FetchError extends Error {
 async function resolveHostname(hostname: string): Promise<string[]> {
   try {
     const { default: dns } = await import('dns/promises');
-    const addresses = await dns.resolve4(hostname);
-    return addresses;
+    return await dns.resolve4(hostname);
   } catch {
     return [];
   }

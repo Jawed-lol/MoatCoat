@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AuthService } from './auth.service';
+import { AuthService } from './auth.service.ts';
 import {
   ScanResult,
   ScanRequest,
@@ -9,7 +9,7 @@ import {
   ShareResponse,
   ScheduledScan,
   ScheduleRequest,
-} from '../models/scan-result';
+} from '../models/scan-result.ts';
 
 interface ScheduleUpdate {
   frequency?: 'daily' | 'weekly' | 'monthly';

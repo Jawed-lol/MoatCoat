@@ -5,7 +5,7 @@
       <p>Sign in to save your scans</p>
     </header>
 
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="auth-form">
+    <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="auth-form">
       <div class="form-group">
         <label for="email">Email</label>
         <input
@@ -30,7 +30,7 @@
           [class.error]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
         />
         @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
-          <span class="error-message">Password must be at least 8 characters</span>
+          <span class="error-message">{{ getPasswordError() }}</span>
         }
       </div>
 
@@ -50,7 +50,7 @@
     <footer class="auth-footer">
       <p>
         Don't have an account?
-        <button type="button" (click)="goToRegister()" class="link-btn">Sign up</button>
+        <a routerLink="/register" class="link-btn">Sign up</a>
       </p>
     </footer>
   </div>

@@ -5,6 +5,9 @@ import { LoginComponent } from './login/login';
 import { RegisterComponent } from './register/register';
 import { HistoryComponent } from './history/history';
 import { MarketingComponent } from './marketing/marketing';
+import { CompareComponent } from './compare/compare';
+import { ScheduleComponent } from './schedule/schedule';
+import { ShareComponent } from './share/share';
 import { AuthService } from './shared/services/auth.service';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -27,5 +30,8 @@ export const routes: Routes = [
   { path: 'register', component: RegisterComponent },
   { path: 'history', component: HistoryComponent, canActivate: [authGuard] },
   { path: 'history/:id', component: ReportCardComponent, canActivate: [authGuard] },
+  { path: 'compare', component: CompareComponent, canActivate: [authGuard] },
+  { path: 'schedule', component: ScheduleComponent, canActivate: [authGuard] },
+  { path: 'share/:token', component: ShareComponent },
   { path: '**', redirectTo: '' },
 ];

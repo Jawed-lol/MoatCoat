@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
 
 @Component({
@@ -15,25 +15,17 @@ export class RegisterComponent {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
-  registerForm = this.fb.nonNullable.group(
-    {
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
-      confirmPassword: ['', [Validators.required]],
-    },
-    { validators: this.passwordMatchValidator },
-  );
+  registerForm = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+  });
+
   loading = false;
   error: string | null = null;
 
-  passwordMatchValidator(form: any) {
-    const password = form.get('password')?.value;
-    const confirm = form.get('confirmPassword')?.value;
-    return password === confirm ? null : { mismatch: true };
-  }
-
-  onSubmit(): void {
+  onRegister(): void {
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       return;
@@ -47,16 +39,28 @@ export class RegisterComponent {
     this.auth.register(email, password).subscribe({
       next: () => {
         this.loading = false;
-        this.router.navigate(['/']);
+        // Redirect to scan form or preserved returnUrl
+        const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/scan';
+        this.router.navigateByUrl(returnUrl);
       },
       error: (err) => {
         this.loading = false;
-        this.error = err || 'Registration failed. Please try again.';
+        this.error = err.error?.error || 'Registration failed. Please try again.';
       },
     });
   }
 
-  goToLogin(): void {
-    this.router.navigate(['/login']);
+  getEmailError(): string {
+    const control = this.registerForm.get('email');
+    if (control?.hasError('required')) return 'Email is required';
+    if (control?.hasError('email')) return 'Valid email required';
+    return '';
+  }
+
+  getPasswordError(): string {
+    const control = this.registerForm.get('password');
+    if (control?.hasError('required')) return 'Password is required';
+    if (control?.hasError('minlength')) return 'Password must be at least 8 characters';
+    return '';
   }
 }

@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
 
 @Component({
@@ -15,15 +15,17 @@ export class LoginComponent {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   loginForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    password: ['', Validators.required],
   });
+
   loading = false;
   error: string | null = null;
 
-  onSubmit(): void {
+  onLogin(): void {
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -37,16 +39,27 @@ export class LoginComponent {
     this.auth.login(email, password).subscribe({
       next: () => {
         this.loading = false;
-        this.router.navigate(['/']);
+        // Redirect to scan form or preserved returnUrl
+        const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/scan';
+        this.router.navigateByUrl(returnUrl);
       },
       error: (err) => {
         this.loading = false;
-        this.error = err || 'Login failed. Please try again.';
+        this.error = err.error?.error || 'Login failed. Please try again.';
       },
     });
   }
 
-  goToRegister(): void {
-    this.router.navigate(['/register']);
+  getEmailError(): string {
+    const control = this.loginForm.get('email');
+    if (control?.hasError('required')) return 'Email is required';
+    if (control?.hasError('email')) return 'Valid email required';
+    return '';
+  }
+
+  getPasswordError(): string {
+    const control = this.loginForm.get('password');
+    if (control?.hasError('required')) return 'Password is required';
+    return '';
   }
 }

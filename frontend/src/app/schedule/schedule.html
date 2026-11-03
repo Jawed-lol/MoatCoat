@@ -1,1 +1,123 @@
-<p>schedule works!</p>
+<div class="schedule-container">
+  <header class="schedule-header">
+    <h1>Scheduled Scans</h1>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+      {{ showCreateForm ? 'Cancel' : 'New Schedule' }}
+    </button>
+  </header>
+
+  @if (showCreateForm) {
+    <div class="create-form-card">
+      <h2>Create Scheduled Scan</h2>
+      <form [formGroup]="createForm" (ngSubmit)="onCreate()">
+        <div class="form-group">
+          <label for="url">URL to scan</label>
+          <input
+            id="url"
+            type="url"
+            formControlName="url"
+            placeholder="https://example.com"
+            required
+          />
+          @if (createForm.get('url')?.invalid && createForm.get('url')?.touched) {
+            <span class="error-text">Valid HTTP/HTTPS URL required</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="frequency">Frequency</label>
+          <select id="frequency" formControlName="frequency" required>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || loading">
+            {{ loading ? 'Creating...' : 'Create Schedule' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false" [disabled]="loading">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (error) {
+    <div class="error-banner">{{ error }}</div>
+  }
+
+  @if (loading && !showCreateForm && schedules.length === 0) {
+    <div class="loading">Loading schedules...</div>
+  } @else if (!loading && schedules.length === 0) {
+    <div class="empty-state">
+      <p>No scheduled scans yet.</p>
+      <button class="btn btn-primary" (click)="showCreateForm = true">Create your first schedule</button>
+    </div>
+  } @else {
+    <div class="schedules-list">
+      @for (schedule of schedules; track schedule._id) {
+        <div class="schedule-card">
+          <div class="schedule-main">
+            <div class="schedule-url">
+              <a [href]="schedule.url" target="_blank" rel="noopener">{{ schedule.url }}</a>
+              <span class="frequency-badge" [class]="schedule.frequency">
+                {{ getFrequencyLabel(schedule.frequency) }}
+              </span>
+            </div>
+            <div class="schedule-meta">
+              <span>Next run: {{ formatDate(schedule.nextRunAt) }}</span>
+              @if (schedule.lastRunAt) {
+                <span>Last run: {{ formatDate(schedule.lastRunAt) }}</span>
+              }
+              <span class="status-badge" [class]="schedule.isActive ? 'active' : 'inactive'">
+                {{ schedule.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+          </div>
+
+          @if (editingSchedule?._id === schedule._id) {
+            <div class="edit-form">
+              <form [formGroup]="editForm" (ngSubmit)="saveEdit()">
+                <div class="edit-field">
+                  <label>Frequency</label>
+                  <select formControlName="frequency">
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
+                <div class="edit-field">
+                  <label>
+                    <input type="checkbox" formControlName="isActive" /> Active
+                  </label>
+                </div>
+                <div class="edit-actions">
+                  <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || loading">
+                    {{ loading ? 'Saving...' : 'Save' }}
+                  </button>
+                  <button type="button" class="btn btn-secondary" (click)="cancelEdit()" [disabled]="loading">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          } @else {
+            <div class="schedule-actions">
+              <button class="btn btn-ghost" (click)="startEdit(schedule)">Edit</button>
+              <button class="btn btn-ghost btn-danger" (click)="deleteSchedule(schedule._id)" [disabled]="loading">
+                Delete
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <div class="logout-link">
+    <button class="btn btn-ghost" (click)="logout()">Logout</button>
+  </div>
+</div>

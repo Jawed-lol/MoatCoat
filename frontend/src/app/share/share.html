@@ -1,0 +1,54 @@
+<div class="share-container">
+  <header class="share-header">
+    <h1>Shared Security Scan</h1>
+    <p class="shared-badge">🔗 This scan was shared publicly</p>
+  </header>
+
+  @if (loading) {
+    <div class="loading">Loading scan...</div>
+  } @else if (error) {
+    <div class="error">{{ error }}</div>
+  } @else if (result) {
+    <div class="report-card">
+      <div class="report-header">
+        <div class="url-section">
+          <span class="url-label">Scanned URL:</span>
+          <a class="url-link" [href]="result.url" target="_blank" rel="noopener">{{ result.url }}</a>
+        </div>
+        <div class="grade-section">
+          <span class="grade-badge" [class]="'grade-' + getGradeClass(result.grade)">{{ result.grade }}</span>
+          <span class="score">Score: {{ result.score }} / {{ result.maxScore }}</span>
+        </div>
+      </div>
+
+      <div class="cat-message">{{ result.catMessage }}</div>
+
+      <div class="headers-grid">
+        @for (header of result.headers; track header.name) {
+          <div class="header-card" [class]="getStatusClass(header.status)">
+            <div class="header-name">{{ formatHeaderName(header.name) }}</div>
+            <div class="header-status">
+              <span class="status-badge" [class]="getStatusClass(header.status)">
+                {{ header.status | titlecase }}
+              </span>
+              <span class="header-score">{{ header.score }} / {{ header.maxScore }}</span>
+            </div>
+            @if (header.present && header.value) {
+              <div class="header-value">{{ header.value }}</div>
+            }
+            <div class="header-explanation">{{ header.explanation }}</div>
+            <div class="header-fix">{{ header.fix }}</div>
+          </div>
+        }
+      </div>
+
+      <div class="report-footer">
+        <small>Scanned on {{ result.scannedAt | date:'medium' }}</small>
+      </div>
+    </div>
+  }
+
+  <div class="actions">
+    <button (click)="goBack()" class="btn btn-secondary">← Back to Home</button>
+  </div>
+</div>

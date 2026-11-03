@@ -5,7 +5,7 @@
       <p>Create your account to track scans</p>
     </header>
 
-    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="auth-form">
+    <form [formGroup]="registerForm" (ngSubmit)="onRegister()" class="auth-form">
       <div class="form-group">
         <label for="email">Email</label>
         <input
@@ -32,23 +32,7 @@
           "
         />
         @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
-          <span class="error-message">Password must be at least 8 characters</span>
-        }
-      </div>
-
-      <div class="form-group">
-        <label for="confirmPassword">Confirm Password</label>
-        <input
-          id="confirmPassword"
-          type="password"
-          formControlName="confirmPassword"
-          placeholder="••••••••"
-          [class.error]="
-            registerForm.hasError('mismatch') && registerForm.get('confirmPassword')?.touched
-          "
-        />
-        @if (registerForm.hasError('mismatch') && registerForm.get('confirmPassword')?.touched) {
-          <span class="error-message">Passwords do not match</span>
+          <span class="error-message">{{ getPasswordError() }}</span>
         }
       </div>
 
@@ -68,7 +52,7 @@
     <footer class="auth-footer">
       <p>
         Already have an account?
-        <button type="button" (click)="goToLogin()" class="link-btn">Sign in</button>
+        <a routerLink="/login" class="link-btn">Sign in</a>
       </p>
     </footer>
   </div>

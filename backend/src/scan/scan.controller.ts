@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { AuthRequest } from '../auth/auth.middleware.js';
 import { scanUrl, ScanResult } from './scan.service.js';
 import { saveScan } from '../history/history.service.js';
+import { FetchError } from './fetch.service.js';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -40,22 +41,41 @@ export async function scanController(req: AuthRequest, res: Response): Promise<v
 
     res.status(200).json({ ...result, _id: historyId });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Internal server error';
+    let status = 500;
+    let message = e instanceof Error ? e.message : 'Internal server error';
 
-    if (message.includes('Blocked')) {
-      res.status(400).json({ error: getErrorMessage(message) });
-      return;
-    }
-    if (message.includes('timeout') || message.includes('Timeout')) {
-      res.status(502).json({ error: getErrorMessage(message) });
-      return;
-    }
-    if (message.includes('fetch') || message.includes('DNS') || message.includes('network')) {
-      res.status(502).json({ error: getErrorMessage(message) });
-      return;
+    if (e instanceof FetchError) {
+      switch (e.code) {
+        case 'BLOCKED':
+        case 'INVALID_URL':
+          status = 400;
+          break;
+        case 'TIMEOUT':
+        case 'NETWORK_ERROR':
+        case 'DNS_ERROR':
+          status = 502;
+          break;
+        case 'REDIRECT_LIMIT':
+          status = 502;
+          break;
+        default:
+          status = 500;
+      }
+      message = getErrorMessage(message);
+    } else if (message.includes('Blocked')) {
+      status = 400;
+      message = getErrorMessage(message);
+    } else if (message.includes('timeout') || message.includes('Timeout')) {
+      status = 502;
+      message = getErrorMessage(message);
+    } else if (message.includes('fetch') || message.includes('DNS') || message.includes('network')) {
+      status = 502;
+      message = getErrorMessage(message);
+    } else {
+      console.error('Scan error:', e);
+      message = getErrorMessage(message);
     }
 
-    console.error('Scan error:', e);
-    res.status(500).json({ error: getErrorMessage(message) });
+    res.status(status).json({ error: message });
   }
 }

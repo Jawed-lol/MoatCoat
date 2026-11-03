@@ -2,6 +2,7 @@ import { Component, inject, OnInit, AfterViewInit, ViewChild, ElementRef } from 
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
+import { ApiService } from '../shared/services/api.service';
 import { Chart, registerables } from 'chart.js';
 
 Chart.register(...registerables);
@@ -37,6 +38,7 @@ interface ChartDataPoint {
 })
 export class HistoryComponent implements OnInit, AfterViewInit {
   private auth = inject(AuthService);
+  private api = inject(ApiService);
   private router = inject(Router);
 
   @ViewChild('chartCanvas') chartCanvas!: ElementRef<HTMLCanvasElement>;
@@ -64,52 +66,39 @@ export class HistoryComponent implements OnInit, AfterViewInit {
     this.loading = true;
     this.error = null;
 
-    fetch(`/api/history?page=${this.page}&limit=20`, {
-      headers: this.auth.getAuthHeaders(),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to load history');
-        return res.json();
-      })
-      .then((data: PaginatedHistory) => {
+    this.api.getHistory(this.page, 20).subscribe({
+      next: (data: PaginatedHistory) => {
         this.history = data.scans;
         this.totalPages = data.totalPages;
         this.total = data.total;
         this.loading = false;
-      })
-      .catch((err) => {
-        this.error = err.message;
+      },
+      error: (err) => {
+        this.error = err.error?.error || 'Failed to load history';
         this.loading = false;
-      });
+      },
+    });
   }
 
   loadChartData(url: string): void {
     this.selectedUrl = url;
     this.showChart = true;
 
-    // Fetch chart data from API
-    fetch(`/api/history/chart/${encodeURIComponent(url)}`, {
-      headers: this.auth.getAuthHeaders(),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to load chart data');
-        return res.json();
-      })
-      .then((data: ChartDataPoint[]) => {
+    this.api.getChartData(url).subscribe({
+      next: (data: ChartDataPoint[]) => {
         this.chartData = data;
-        // Initialize chart after view updates
         setTimeout(() => this.initChart(), 0);
-      })
-      .catch((err) => {
-        this.error = err.message;
+      },
+      error: (err) => {
+        this.error = err.error?.error || 'Failed to load chart data';
         this.showChart = false;
-      });
+      },
+    });
   }
 
   initChart(): void {
     if (!this.chartCanvas) return;
 
-    // Destroy existing chart
     if (this.chart) {
       this.chart.destroy();
     }
@@ -117,7 +106,6 @@ export class HistoryComponent implements OnInit, AfterViewInit {
     const ctx = this.chartCanvas.nativeElement.getContext('2d');
     if (!ctx) return;
 
-    // Grade band colors
     const gradeBands = [
       { min: 97, max: 100, color: 'rgba(16, 185, 129, 0.1)', label: 'A+' },
       { min: 93, max: 96, color: 'rgba(16, 185, 129, 0.1)', label: 'A' },

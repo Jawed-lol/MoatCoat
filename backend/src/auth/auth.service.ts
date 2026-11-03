@@ -3,7 +3,17 @@ import jwt from 'jsonwebtoken';
 import { getUsersCollection } from '../db/mongo.js';
 import { User, UserResponse, AuthTokens, toUserResponse } from './user.model.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-production';
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === 'test') {
+      return 'test-secret-for-testing-only';
+    }
+    throw new Error('JWT_SECRET environment variable is required but not set');
+  }
+  return secret;
+}
+
 const JWT_EXPIRES_IN = '7d';
 const BCRYPT_COST = 12;
 
@@ -17,13 +27,13 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 
 export function generateToken(user: User): AuthTokens {
   const payload = { userId: user._id!.toString(), email: user.email };
-  const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  const accessToken = jwt.sign(payload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
   return { accessToken, expiresIn: 7 * 24 * 60 * 60 }; // 7 days in seconds
 }
 
 export function verifyToken(token: string): { userId: string; email: string } | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as { userId: string; email: string };
+    return jwt.verify(token, getJwtSecret()) as { userId: string; email: string };
   } catch {
     return null;
   }

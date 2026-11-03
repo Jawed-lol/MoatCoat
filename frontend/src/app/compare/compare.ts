@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
+import { ApiService } from '../shared/services/api.service';
 import { CompareResult } from '../shared/models/scan-result';
 
 @Component({
@@ -15,6 +16,7 @@ import { CompareResult } from '../shared/models/scan-result';
 export class CompareComponent implements OnInit {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
+  private api = inject(ApiService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -28,7 +30,6 @@ export class CompareComponent implements OnInit {
   error: string | null = null;
 
   ngOnInit(): void {
-    // Check for IDs in route params
     this.route.params.subscribe((params) => {
       if (params['id1'] && params['id2']) {
         this.compareForm.patchValue({
@@ -52,21 +53,16 @@ export class CompareComponent implements OnInit {
 
     const { scanId1, scanId2 } = this.compareForm.getRawValue();
 
-    fetch(`/api/compare?scanId1=${scanId1}&scanId2=${scanId2}`, {
-      headers: this.auth.getAuthHeaders(),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to compare scans');
-        return res.json();
-      })
-      .then((data: CompareResult) => {
+    this.api.compare(scanId1, scanId2).subscribe({
+      next: (data: CompareResult) => {
         this.result = data;
         this.loading = false;
-      })
-      .catch((err) => {
-        this.error = err.message;
+      },
+      error: (err) => {
+        this.error = err.error?.error || 'Failed to compare scans';
         this.loading = false;
-      });
+      },
+    });
   }
 
   getGradeClass(grade: string): string {

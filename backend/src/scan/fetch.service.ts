@@ -40,7 +40,7 @@ function validateIP(ip: string, _originalUrl: string): void {
   }
 }
 
-function validateHostname(hostname: string, _originalUrl: string): void {
+async function validateHostname(hostname: string, _originalUrl: string): Promise<void> {
   if (isBlockedHostname(hostname)) {
     throw new FetchError(`Blocked: ${hostname} is a private/internal hostname`, 'BLOCKED');
   }
@@ -87,16 +87,15 @@ export async function fetchHeaders(inputUrl: string): Promise<FetchResult> {
     throw new FetchError('Only HTTP/HTTPS protocols allowed', 'INVALID_URL');
   }
 
+  // Always check hostname - both IPs and domain names
   if (isPrivateIP(url.hostname)) {
     throw new FetchError(`Blocked: ${url.hostname} is a private/internal IP`, 'BLOCKED');
   }
-  validateHostname(url.hostname, inputUrl);
+  await validateHostname(url.hostname, inputUrl);
 
-  if (
-    !isPrivateIP(url.hostname) &&
-    !url.hostname.match(/^(\d{1,3}\.){3}\d{1,3}$/) &&
-    !url.hostname.includes(':')
-  ) {
+  // For non-IP hostnames, resolve DNS and check each IP
+  const isIPAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(url.hostname) || url.hostname.includes(':');
+  if (!isIPAddress) {
     const ips = await resolveHostname(url.hostname);
     for (const ip of ips) {
       validateIP(ip, inputUrl);
@@ -140,7 +139,7 @@ export async function fetchHeaders(inputUrl: string): Promise<FetchResult> {
           throw new FetchError('Invalid redirect URL', 'INVALID_URL');
         }
 
-        validateHostname(redirectUrl.hostname, currentUrl);
+        await validateHostname(redirectUrl.hostname, currentUrl);
         const redirectIPs = await resolveHostname(redirectUrl.hostname);
         for (const ip of redirectIPs) {
           validateIP(ip, currentUrl);

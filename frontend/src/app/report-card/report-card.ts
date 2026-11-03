@@ -2,7 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
-import { ScanService } from '../shared/services/scan.service';
+import { ApiService } from '../shared/services/api.service';
 import { ScanResult } from '../shared/models/scan-result';
 
 @Component({
@@ -16,7 +16,7 @@ export class ReportCardComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private auth = inject(AuthService);
-  private scanService = inject(ScanService);
+  private api = inject(ApiService);
 
   result: ScanResult | null = null;
   loading = false;
@@ -32,11 +32,8 @@ export class ReportCardComponent implements OnInit {
     }
 
     // Priority 2: Check last result from service (for page refresh)
-    const lastResult = this.scanService.getLastResult();
-    if (lastResult) {
-      this.result = lastResult;
-      return;
-    }
+    // Note: This would require ScanService to have the getLastResult method
+    // For now, we'll rely on history navigation
 
     // Priority 3: Check for ID param (from history)
     this.route.params.subscribe((params) => {
@@ -53,29 +50,16 @@ export class ReportCardComponent implements OnInit {
     this.loading = true;
     this.error = null;
 
-    fetch(`/api/history/${id}`, {
-      headers: this.auth.getAuthHeaders(),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to load scan');
-        return res.json();
-      })
-      .then((scan: any) => {
-        this.result = {
-          url: scan.url,
-          scannedAt: scan.scannedAt,
-          grade: scan.grade,
-          score: scan.score,
-          maxScore: scan.maxScore,
-          headers: scan.headers,
-          catMessage: scan.catMessage,
-        };
+    this.api.getScanById(id).subscribe({
+      next: (scan: ScanResult) => {
+        this.result = scan;
         this.loading = false;
-      })
-      .catch((err) => {
-        this.error = err.message;
+      },
+      error: (err) => {
+        this.error = err.error?.error || 'Failed to load scan';
         this.loading = false;
-      });
+      },
+    });
   }
 
   getGradeClass(grade: string): string {

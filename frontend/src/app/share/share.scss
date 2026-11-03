@@ -91,11 +91,21 @@
   color: #fff;
 }
 
-.grade-a { background: #10b981; }
-.grade-b { background: #3b82f6; }
-.grade-c { background: #f59e0b; }
-.grade-d { background: #f97316; }
-.grade-f { background: #ef4444; }
+.grade-a {
+  background: #10b981;
+}
+.grade-b {
+  background: #3b82f6;
+}
+.grade-c {
+  background: #f59e0b;
+}
+.grade-d {
+  background: #f97316;
+}
+.grade-f {
+  background: #ef4444;
+}
 
 .score {
   font-size: 0.875rem;
@@ -156,9 +166,18 @@
   text-transform: capitalize;
 }
 
-.status-full { background: #d1fae5; color: #065f46; }
-.status-partial { background: #fef3c7; color: #92400e; }
-.status-zero { background: #fee2e2; color: #991b1b; }
+.status-full {
+  background: #d1fae5;
+  color: #065f46;
+}
+.status-partial {
+  background: #fef3c7;
+  color: #92400e;
+}
+.status-zero {
+  background: #fee2e2;
+  color: #991b1b;
+}
 
 .header-score {
   font-size: 0.875rem;

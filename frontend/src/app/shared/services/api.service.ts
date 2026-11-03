@@ -2,7 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
-import { ScanResult, ScanRequest, CompareResult, ShareResponse, ScheduledScan, ScheduleRequest } from '../models/scan-result';
+import {
+  ScanResult,
+  ScanRequest,
+  CompareResult,
+  ShareResponse,
+  ScheduledScan,
+  ScheduleRequest,
+} from '../models/scan-result';
 
 interface ScheduleUpdate {
   frequency?: 'daily' | 'weekly' | 'monthly';
@@ -27,15 +34,32 @@ export class ApiService {
   }
 
   // History
-  getHistory(page = 1, limit = 20): Observable<{
-    scans: Array<{ _id: string; url: string; scannedAt: string; grade: string; score: number; maxScore: number }>;
+  getHistory(
+    page = 1,
+    limit = 20,
+  ): Observable<{
+    scans: Array<{
+      _id: string;
+      url: string;
+      scannedAt: string;
+      grade: string;
+      score: number;
+      maxScore: number;
+    }>;
     total: number;
     page: number;
     limit: number;
     totalPages: number;
   }> {
     return this.http.get<{
-      scans: Array<{ _id: string; url: string; scannedAt: string; grade: string; score: number; maxScore: number }>;
+      scans: Array<{
+        _id: string;
+        url: string;
+        scannedAt: string;
+        grade: string;
+        score: number;
+        maxScore: number;
+      }>;
       total: number;
       page: number;
       limit: number;
@@ -50,25 +74,30 @@ export class ApiService {
   getChartData(url: string): Observable<Array<{ date: string; score: number }>> {
     return this.http.get<Array<{ date: string; score: number }>>(
       `/api/history/chart/${encodeURIComponent(url)}`,
-      { headers: this.getHeaders() }
+      { headers: this.getHeaders() },
     );
   }
 
   // Compare
   compare(scanId1: string, scanId2: string): Observable<CompareResult> {
-    return this.http.get<CompareResult>(
-      `/api/compare?scanId1=${scanId1}&scanId2=${scanId2}`,
-      { headers: this.getHeaders() }
-    );
+    return this.http.get<CompareResult>(`/api/compare?scanId1=${scanId1}&scanId2=${scanId2}`, {
+      headers: this.getHeaders(),
+    });
   }
 
   // Share
   shareScan(id: string): Observable<ShareResponse> {
-    return this.http.post<ShareResponse>(`/api/scans/${id}/share`, {}, { headers: this.getHeaders() });
+    return this.http.post<ShareResponse>(
+      `/api/scans/${id}/share`,
+      {},
+      { headers: this.getHeaders() },
+    );
   }
 
   revokeShare(id: string): Observable<{ success: boolean }> {
-    return this.http.delete<{ success: boolean }>(`/api/scans/${id}/share`, { headers: this.getHeaders() });
+    return this.http.delete<{ success: boolean }>(`/api/scans/${id}/share`, {
+      headers: this.getHeaders(),
+    });
   }
 
   getSharedScan(token: string): Observable<ScanResult> {
@@ -76,7 +105,10 @@ export class ApiService {
   }
 
   // Schedules
-  getSchedules(page = 1, limit = 20): Observable<{
+  getSchedules(
+    page = 1,
+    limit = 20,
+  ): Observable<{
     schedules: ScheduledScan[];
     total: number;
     page: number;
@@ -101,10 +133,14 @@ export class ApiService {
   }
 
   updateSchedule(id: string, data: ScheduleUpdate): Observable<ScheduledScan> {
-    return this.http.patch<ScheduledScan>(`/api/schedules/${id}`, data, { headers: this.getHeaders() });
+    return this.http.patch<ScheduledScan>(`/api/schedules/${id}`, data, {
+      headers: this.getHeaders(),
+    });
   }
 
   deleteSchedule(id: string): Observable<{ success: boolean }> {
-    return this.http.delete<{ success: boolean }>(`/api/schedules/${id}`, { headers: this.getHeaders() });
+    return this.http.delete<{ success: boolean }>(`/api/schedules/${id}`, {
+      headers: this.getHeaders(),
+    });
   }
 }

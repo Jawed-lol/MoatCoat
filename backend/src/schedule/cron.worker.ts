@@ -44,7 +44,7 @@ async function runCron(): Promise<void> {
             scheduledScanId: schedule._id,
           });
 
-          await updateScheduleAfterRun(schedule._id);
+          await updateScheduleAfterRun(schedule._id!);
 
           console.log(
             `[${new Date().toISOString()}] Completed scheduled scan for ${schedule.url} (grade: ${result.grade}, score: ${result.score})`

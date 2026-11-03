@@ -122,7 +122,10 @@ export class HistoryComponent implements OnInit, AfterViewInit {
       { min: 0, max: 59, color: 'rgba(239, 68, 68, 0.1)', label: 'F' },
     ];
 
-    const annotations: any = {};
+    const annotations: Record<
+      string,
+      { type: string; yMin: number; yMax: number; backgroundColor: string; borderWidth: number }
+    > = {};
     gradeBands.forEach((band, i) => {
       annotations[`gradeBand${i}`] = {
         type: 'box',

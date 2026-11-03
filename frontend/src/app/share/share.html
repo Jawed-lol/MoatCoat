@@ -13,10 +13,14 @@
       <div class="report-header">
         <div class="url-section">
           <span class="url-label">Scanned URL:</span>
-          <a class="url-link" [href]="result.url" target="_blank" rel="noopener">{{ result.url }}</a>
+          <a class="url-link" [href]="result.url" target="_blank" rel="noopener">{{
+            result.url
+          }}</a>
         </div>
         <div class="grade-section">
-          <span class="grade-badge" [class]="'grade-' + getGradeClass(result.grade)">{{ result.grade }}</span>
+          <span class="grade-badge" [class]="'grade-' + getGradeClass(result.grade)">{{
+            result.grade
+          }}</span>
           <span class="score">Score: {{ result.score }} / {{ result.maxScore }}</span>
         </div>
       </div>
@@ -43,7 +47,7 @@
       </div>
 
       <div class="report-footer">
-        <small>Scanned on {{ result.scannedAt | date:'medium' }}</small>
+        <small>Scanned on {{ result.scannedAt | date: 'medium' }}</small>
       </div>
     </div>
   }

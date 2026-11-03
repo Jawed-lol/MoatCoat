@@ -84,7 +84,7 @@ export class AuthService {
     this.router.navigate(['/login']);
   }
 
-  getAuthHeaders(): { Authorization: string } | {} {
+  getAuthHeaders(): { Authorization: string } | Record<string, never> {
     const token = this.state().token;
     return token ? { Authorization: `Bearer ${token}` } : {};
   }

@@ -37,7 +37,12 @@
           <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || loading">
             {{ loading ? 'Creating...' : 'Create Schedule' }}
           </button>
-          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false" [disabled]="loading">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="showCreateForm = false"
+            [disabled]="loading"
+          >
             Cancel
           </button>
         </div>
@@ -54,7 +59,9 @@
   } @else if (!loading && schedules.length === 0) {
     <div class="empty-state">
       <p>No scheduled scans yet.</p>
-      <button class="btn btn-primary" (click)="showCreateForm = true">Create your first schedule</button>
+      <button class="btn btn-primary" (click)="showCreateForm = true">
+        Create your first schedule
+      </button>
     </div>
   } @else {
     <div class="schedules-list">
@@ -90,15 +97,22 @@
                   </select>
                 </div>
                 <div class="edit-field">
-                  <label>
-                    <input type="checkbox" formControlName="isActive" /> Active
-                  </label>
+                  <label> <input type="checkbox" formControlName="isActive" /> Active </label>
                 </div>
                 <div class="edit-actions">
-                  <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || loading">
+                  <button
+                    type="submit"
+                    class="btn btn-primary"
+                    [disabled]="editForm.invalid || loading"
+                  >
                     {{ loading ? 'Saving...' : 'Save' }}
                   </button>
-                  <button type="button" class="btn btn-secondary" (click)="cancelEdit()" [disabled]="loading">
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    (click)="cancelEdit()"
+                    [disabled]="loading"
+                  >
                     Cancel
                   </button>
                 </div>
@@ -107,7 +121,11 @@
           } @else {
             <div class="schedule-actions">
               <button class="btn btn-ghost" (click)="startEdit(schedule)">Edit</button>
-              <button class="btn btn-ghost btn-danger" (click)="deleteSchedule(schedule._id)" [disabled]="loading">
+              <button
+                class="btn btn-ghost btn-danger"
+                (click)="deleteSchedule(schedule._id)"
+                [disabled]="loading"
+              >
                 Delete
               </button>
             </div>

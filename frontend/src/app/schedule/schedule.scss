@@ -52,7 +52,9 @@
   font-size: 0.875rem;
   color: #1a1a2e;
   background: #fff;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 
   &:focus {
     outline: none;
@@ -211,7 +213,7 @@
 }
 
 .edit-field select,
-.edit-field input[type="checkbox"] {
+.edit-field input[type='checkbox'] {
   padding: 0.5rem;
   border: 1px solid #d1d5db;
   border-radius: 6px;

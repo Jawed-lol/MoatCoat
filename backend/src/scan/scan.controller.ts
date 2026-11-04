@@ -3,6 +3,7 @@ import { AuthRequest } from '../auth/auth.middleware.js';
 import { scanUrl, ScanResult } from './scan.service.js';
 import { saveScan } from '../history/history.service.js';
 import { FetchError } from './fetch.service.js';
+import { logger } from '../utils/logger.js';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -35,7 +36,7 @@ export async function scanController(req: AuthRequest, res: Response): Promise<v
         });
         historyId = history._id?.toString() ?? '';
       } catch (e) {
-        console.error('Failed to save scan to history:', e);
+        logger.error('Failed to save scan to history', { error: e });
       }
     }
 
@@ -72,7 +73,7 @@ export async function scanController(req: AuthRequest, res: Response): Promise<v
       status = 502;
       message = getErrorMessage(message);
     } else {
-      console.error('Scan error:', e);
+      logger.error('Scan error', { error: e });
       message = getErrorMessage(message);
     }
 

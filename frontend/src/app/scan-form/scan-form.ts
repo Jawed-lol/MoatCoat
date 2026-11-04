@@ -20,7 +20,7 @@ export class ScanFormComponent {
   private router = inject(Router);
 
   scanForm = this.fb.nonNullable.group({
-    url: ['', [Validators.required, Validators.pattern('^https?://.+')]],
+    url: ['', [Validators.required, Validators.pattern('^https?://[^\\s/$.?#].[^\\s]*$')]],
   });
   loading = false;
   error: string | null = null;

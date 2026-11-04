@@ -113,6 +113,17 @@ export interface HeaderEvaluation {
   fix: string;
 }
 
+export interface HeaderResult {
+  name: string;
+  present: boolean;
+  value: string;
+  status: 'full' | 'partial' | 'zero';
+  score: number;
+  maxScore: number;
+  explanation: string;
+  fix: string;
+}
+
 export interface ScoringBreakdown {
   [key: string]: HeaderEvaluation;
 }
@@ -121,4 +132,5 @@ export interface ScoreResult {
   totalScore: number;
   maxScore: number;
   breakdown: ScoringBreakdown;
+  headers: HeaderResult[];
 }

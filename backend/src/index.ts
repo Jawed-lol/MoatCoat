@@ -1,8 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import { connectDB } from './db/mongo.js';
-import { logger } from './utils/logger.js';
+import { connectDB, isDBHealthy } from './db/mongo.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { validateScanRequest } from './middleware/validation.js';
 import { scanController } from './scan/scan.controller.js';
@@ -27,8 +26,10 @@ import {
   deleteScheduleController,
 } from './schedule/schedule.controller.js';
 import { setupSwagger } from './swagger.js';
+import { logger } from './utils/logger.js';
 
 const app = express();
+
 const PORT = process.env.PORT || 3000;
 
 // Security middleware
@@ -44,21 +45,23 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 app.use(rateLimit);
 
-// Swagger UI
-setupSwagger(app);
-
 // Health check
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+app.get('/health', async (_req, res) => {
+  const dbHealthy = isDBHealthy();
+  res.status(dbHealthy ? 200 : 503).json({ 
+    status: dbHealthy ? 'ok' : 'degraded',
+    timestamp: new Date().toISOString(),
+    database: dbHealthy ? 'connected' : 'disconnected'
+  });
 });
+
+// Scan route (optional auth - saves to history if authenticated)
+app.post('/api/scan', optionalAuthMiddleware, validateScanRequest, scanController);
 
 // Auth routes
 app.post('/api/auth/register', rateLimit, registerController);
 app.post('/api/auth/login', rateLimit, loginController);
 app.get('/api/auth/me', authMiddleware, meController);
-
-// Scan route (optional auth - saves to history if authenticated)
-app.post('/api/scan', optionalAuthMiddleware, validateScanRequest, scanController);
 
 // History routes (require auth)
 app.get('/api/history', authMiddleware, historyListController);
@@ -78,9 +81,8 @@ app.get('/api/schedules/:id', authMiddleware, getScheduleController);
 app.patch('/api/schedules/:id', authMiddleware, updateScheduleController);
 app.delete('/api/schedules/:id', authMiddleware, deleteScheduleController);
 
-app.use((_req, res) => {
-  res.status(404).json({ error: 'Not found' });
-});
+// Setup Swagger UI
+setupSwagger(app);
 
 // Connect to DB and start server
 connectDB()

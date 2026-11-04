@@ -1,42 +1,43 @@
 import { Request, Response, NextFunction } from 'express';
 
-interface RateLimitEntry {
-  count: number;
-  windowStart: number;
-}
+const WINDOW_MS = 60_000;
 
-const WINDOW_MS = 60_000; // 1 minute
-const MAX_REQUESTS = process.env.NODE_ENV === 'test' ? 1000 : 10;
-const store = new Map<string, RateLimitEntry>();
+const memoryStore = new Map<string, { count: number; windowStart: number }>();
 
-function getClientIP(req: Request): string {
-  return req.ip || req.socket.remoteAddress || 'unknown';
-}
-
-function cleanup(): void {
-  const now = Date.now();
-  for (const [ip, entry] of store.entries()) {
-    if (now - entry.windowStart > WINDOW_MS) {
-      store.delete(ip);
+function cleanupMemoryStore(now: number): void {
+  for (const [ip, entry] of memoryStore.entries()) {
+    if (now - entry.windowStart > 60000) {
+      memoryStore.delete(ip);
     }
   }
 }
 
-export function rateLimit(req: Request, res: Response, next: NextFunction): void {
-  cleanup();
-  const ip = getClientIP(req);
+export async function rateLimit(req: Request, res: Response, next: NextFunction): Promise<void> {
   const now = Date.now();
 
-  let entry = store.get(ip);
-  if (!entry || now - entry.windowStart > WINDOW_MS) {
+  // Probabilistic cleanup: only run cleanup ~1% of requests
+  if (Math.random() < 0.01) {
+    cleanupMemoryStore(now);
+  }
+
+  const ip = req.ip || 'unknown';
+  let entry = memoryStore.get(ip);
+  if (!entry || now - entry.windowStart > 60000) {
     entry = { count: 0, windowStart: now };
-    store.set(ip, entry);
+    memoryStore.set(ip, entry);
   }
 
   entry.count++;
 
-  if (entry.count > MAX_REQUESTS) {
-    const retryAfter = Math.ceil((entry.windowStart + WINDOW_MS - now) / 1000);
+  const remaining = Math.max(0, 10 - entry.count);
+  const reset = Math.ceil((entry.windowStart + 60000) / 1000);
+
+  res.set('X-RateLimit-Limit', '10');
+  res.set('X-RateLimit-Remaining', String(remaining));
+  res.set('X-RateLimit-Reset', String(reset));
+
+  if (entry.count > 10) {
+    const retryAfter = Math.ceil((entry.windowStart + 60000 - Date.now()) / 1000);
     res.set('Retry-After', String(retryAfter));
     res.status(429).json({
       error: 'Rate limit exceeded. Try again later.',
@@ -45,9 +46,13 @@ export function rateLimit(req: Request, res: Response, next: NextFunction): void
     return;
   }
 
-  res.set('X-RateLimit-Limit', String(MAX_REQUESTS));
-  res.set('X-RateLimit-Remaining', String(MAX_REQUESTS - entry.count));
-  res.set('X-RateLimit-Reset', String(Math.ceil((entry.windowStart + WINDOW_MS) / 1000)));
-
   next();
+}
+
+function cleanupMemoryStore(now: number): void {
+  for (const [ip, entry] of memoryStore.entries()) {
+    if (now - entry.windowStart > 60000) {
+      memoryStore.delete(ip);
+    }
+  }
 }

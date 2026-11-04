@@ -8,6 +8,10 @@ const scanRequestSchema = z.object({
     .refine(
       (url) => url.startsWith('http://') || url.startsWith('https://'),
       'Only HTTP/HTTPS URLs allowed'
+    )
+    .refine(
+      (url) => !url.includes('@') || url.split('@')[0] === url,
+      'URLs with credentials not allowed'
     ),
 });
 

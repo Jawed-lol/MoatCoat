@@ -2,6 +2,7 @@ import {
   HeaderEvaluation,
   ScoreResult,
   ScoringBreakdown,
+  HeaderResult,
   WEIGHTS,
   SCORE_THRESHOLDS,
   HSTS_CONSTANTS,
@@ -271,28 +272,57 @@ function evaluatePermissionsPolicy(value: string): HeaderEvaluation {
 }
 
 export function scoreHeaders(headers: Record<string, string>): ScoreResult {
-  const csp = getHeader(headers, 'Content-Security-Policy');
-  const hsts = getHeader(headers, 'Strict-Transport-Security');
-  const xfo = getHeader(headers, 'X-Frame-Options');
-  const xcto = getHeader(headers, 'X-Content-Type-Options');
-  const rp = getHeader(headers, 'Referrer-Policy');
-  const pp = getHeader(headers, 'Permissions-Policy');
+  const headerNames = [
+    'Content-Security-Policy',
+    'Strict-Transport-Security',
+    'X-Frame-Options',
+    'X-Content-Type-Options',
+    'Referrer-Policy',
+    'Permissions-Policy',
+  ] as const;
 
-  const breakdown: ScoreResult['breakdown'] = {
-    'Content-Security-Policy': evaluateCSP(csp),
-    'Strict-Transport-Security': evaluateHSTS(hsts),
-    'X-Frame-Options': evaluateXFrameOptions(xfo),
-    'X-Content-Type-Options': evaluateXContentTypeOptions(xcto),
-    'Referrer-Policy': evaluateReferrerPolicy(rp),
-    'Permissions-Policy': evaluatePermissionsPolicy(pp),
-  };
+  const evaluators = [
+    evaluateCSP,
+    evaluateHSTS,
+    evaluateXFrameOptions,
+    evaluateXContentTypeOptions,
+    evaluateReferrerPolicy,
+    evaluatePermissionsPolicy,
+  ] as const;
 
-  const totalScore = Object.values(breakdown).reduce((sum, h) => sum + h.score, 0);
+  const headerResults: HeaderResult[] = headerNames.map((name, i) => {
+    const value = getHeader(headers, name);
+    const evaluation = evaluators[i](value);
+    return {
+      name,
+      present: Boolean(value),
+      value,
+      status: evaluation.status,
+      score: evaluation.score,
+      maxScore: evaluation.maxScore,
+      explanation: evaluation.explanation,
+      fix: evaluation.fix,
+    };
+  });
+
+  const breakdown: ScoreResult['breakdown'] = {};
+  headerResults.forEach((h) => {
+    breakdown[h.name] = {
+      status: h.status,
+      score: h.score,
+      maxScore: h.maxScore,
+      explanation: h.explanation,
+      fix: h.fix,
+    };
+  });
+
+  const totalScore = headerResults.reduce((sum, h) => sum + h.score, 0);
 
   return {
     totalScore,
     maxScore: 100,
     breakdown,
+    headers: headerResults,
   };
 }
 

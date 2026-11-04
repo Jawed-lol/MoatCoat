@@ -2,8 +2,21 @@ import { getScansCollection } from '../db/mongo.js';
 import { ScanHistory, PaginatedScans, HeaderResult, ChartDataPoint } from './history.model.js';
 import { ObjectId } from 'mongodb';
 
+const ALLOWED_HEADERS = new Set([
+  'content-security-policy',
+  'strict-transport-security',
+  'x-frame-options',
+  'x-content-type-options',
+  'referrer-policy',
+  'permissions-policy',
+]);
+
 function scansCollection() {
   return getScansCollection();
+}
+
+function filterHeaders(headers: HeaderResult[]): HeaderResult[] {
+  return headers.filter(h => ALLOWED_HEADERS.has(h.name.toLowerCase()));
 }
 
 export async function saveScan(
@@ -28,7 +41,7 @@ export async function saveScan(
     grade: scanData.grade,
     score: scanData.score,
     maxScore: scanData.maxScore,
-    headers: scanData.headers,
+    headers: filterHeaders(scanData.headers),
     catMessage: scanData.catMessage,
     isPublic: false,
     scheduledScanId: scanData.scheduledScanId,

@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-marketing',
@@ -68,7 +69,9 @@ export class MarketingComponent {
     { value: '100%', label: 'Test Coverage' },
   ];
 
+  private router = inject(Router);
+
   scrollToScan(): void {
-    document.getElementById('scan-section')?.scrollIntoView({ behavior: 'smooth' });
+    this.router.navigate(['/scan']);
   }
 }

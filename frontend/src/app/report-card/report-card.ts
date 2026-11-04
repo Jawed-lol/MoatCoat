@@ -24,8 +24,7 @@ export class ReportCardComponent implements OnInit {
 
   ngOnInit(): void {
     // Priority 1: Check navigation state (from scan form)
-    const navigation = this.router.getCurrentNavigation();
-    const stateResult = navigation?.extras?.state?.['result'];
+    const stateResult = (history.state as { result?: ScanResult })?.result;
     if (stateResult) {
       this.result = stateResult;
       return;

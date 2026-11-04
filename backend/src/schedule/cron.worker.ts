@@ -1,9 +1,8 @@
-import { connectDB } from '../db/mongo.js';
-import { getDueSchedules, updateScheduleAfterRun } from './schedule.service.js';
+import { connectDB, getDB } from '../db/mongo.js';
+import { getDueSchedules, updateScheduleAfterRun, calculateNextRun } from './schedule.service.js';
 import { scanUrl } from '../scan/scan.service.js';
 import { saveScan } from '../history/history.service.js';
 import { logger } from '../utils/logger.js';
-import { getDB } from '../db/mongo.js';
 
 const CRON_INTERVAL_MS = 60_000; // Check every minute
 
@@ -94,25 +93,6 @@ async function runCron(): Promise<void> {
   }, CRON_INTERVAL_MS);
 
   logger.info(`Cron worker running (interval: ${CRON_INTERVAL_MS}ms)`);
-}
-
-function calculateNextRun(base: Date, frequency: 'daily' | 'weekly' | 'monthly'): Date {
-  const next = new Date(base);
-  switch (frequency) {
-    case 'daily':
-      next.setDate(next.getDate() + 1);
-      break;
-    case 'weekly':
-      next.setDate(next.getDate() + 7);
-      break;
-    case 'monthly':
-      next.setMonth(next.getMonth() + 1);
-      break;
-    default:
-      throw new Error(`Unknown schedule frequency: ${frequency}`);
-  }
-  next.setHours(base.getHours(), base.getMinutes(), base.getSeconds(), 0);
-  return next;
 }
 
 runCron().catch((err) => {

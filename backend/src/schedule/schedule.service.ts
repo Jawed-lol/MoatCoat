@@ -135,7 +135,7 @@ export async function updateScheduleAfterRun(scheduleId: ObjectId): Promise<void
   );
 }
 
-function calculateNextRun(base: Date, frequency: ScheduleFrequency): Date {
+export function calculateNextRun(base: Date, frequency: ScheduleFrequency): Date {
   const next = new Date(base);
   switch (frequency) {
     case 'daily':

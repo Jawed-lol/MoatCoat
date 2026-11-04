@@ -58,10 +58,12 @@ async function fetchWithTimeout(
     const response = await fetch(url, {
       ...options,
       signal: controller.signal,
-    });
+    } as Parameters<typeof fetch>[1]);
 
     clearTimeout(timeoutId);
-    return response;
+    // SAFETY: undici Response is structurally compatible with the Response
+    // shape used by callers (.status, .headers, .json()).
+    return response as unknown as Response;
   } catch (e) {
     clearTimeout(timeoutId);
     if (e instanceof Error && e.name === 'AbortError') {

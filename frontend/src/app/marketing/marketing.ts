@@ -1,16 +1,18 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-marketing',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './marketing.html',
   styleUrl: './marketing.scss',
 })
 export class MarketingComponent {
+  private router = inject(Router);
+
   features = [
     {
       icon: '🛡️',
@@ -26,7 +28,7 @@ export class MarketingComponent {
     },
     {
       icon: '🔒',
-      title: 'Enterprise-Grade Security',
+      title: 'Backend-Scored, Tamper-Proof',
       description:
         'SSRF protection, rate limiting, Helmet.js headers, CORS, input validation, bcrypt(12) hashing, JWT HS256 auth',
     },
@@ -48,30 +50,50 @@ export class MarketingComponent {
       description:
         'Side-by-side scan comparison with grade/score deltas, public shareable links, and revocable tokens',
     },
-    {
-      icon: '📜',
-      title: 'Scan History & Auth',
-      description:
-        'JWT authentication, bcrypt(12) password hashing, JWT HS256 tokens, user-isolated scan history with pagination',
-    },
-    {
-      icon: '📚',
-      title: 'OpenAPI Documentation',
-      description:
-        'Full Swagger UI at /api-docs with interactive API explorer and request/response schemas',
-    },
   ];
 
   stats = [
-    { value: '6', label: 'Security Headers' },
-    { value: '74', label: 'Tests Passing' },
-    { value: '6', label: 'Headers Scored' },
-    { value: '100%', label: 'Test Coverage' },
+    { value: '6', label: 'Headers scored' },
+    { value: '100', label: 'Max grade points' },
+    { value: 'A+', label: 'Top grade' },
+    { value: '100%', label: 'Test coverage' },
   ];
 
-  private router = inject(Router);
+  scanUrl = '';
+  loading = false;
 
-  scrollToScan(): void {
-    this.router.navigate(['/scan']);
+  // Synthetic demo data for the grade preview — illustrative, labeled as such
+  demo = {
+    url: 'https://example.com',
+    grade: 'B+',
+    score: 87,
+    maxScore: 100,
+    catMessage: 'Your moat has a small leak — fix CSP and HSTS preload for an A!',
+    headers: [
+      { name: 'Content-Security-Policy', status: 'partial', score: 15, maxScore: 30 },
+      { name: 'Strict-Transport-Security', status: 'partial', score: 20, maxScore: 25 },
+      { name: 'X-Frame-Options', status: 'full', score: 15, maxScore: 15 },
+      { name: 'X-Content-Type-Options', status: 'full', score: 10, maxScore: 10 },
+      { name: 'Referrer-Policy', status: 'partial', score: 5, maxScore: 10 },
+      { name: 'Permissions-Policy', status: 'zero', score: 0, maxScore: 10 },
+    ],
+  };
+
+  onScan(): void {
+    const url = this.scanUrl.trim();
+    if (!url || !/^https?:\/\/.+/.test(url)) {
+      return;
+    }
+    this.router.navigate(['/scan'], { state: { url } });
+  }
+
+  getGradeColor(score: number): string {
+    if (score >= 90) return '#10b981';
+    if (score >= 70) return '#f59e0b';
+    return '#ef4444';
+  }
+
+  getStatusColor(status: string): string {
+    return { full: '#10b981', partial: '#f59e0b', zero: '#ef4444' }[status] ?? '#64748b';
   }
 }

@@ -106,7 +106,7 @@ describe("History Service", () => {
       score: 95,
       maxScore: 100,
       headers: [],
-      catMessage: "Great!",
+      gradeMessage: "Great!",
     });
 
     expect(scan._id).toBeDefined();
@@ -125,7 +125,7 @@ describe("History Service", () => {
         score: 80,
         maxScore: 100,
         headers: [],
-        catMessage: "OK",
+        gradeMessage: "OK",
       });
     }
 
@@ -159,7 +159,7 @@ describe("History Service", () => {
       score: 95,
       maxScore: 100,
       headers: [],
-      catMessage: "Great!",
+      gradeMessage: "Great!",
     });
 
     const found = await historyService.getScanById(userId, saved._id!.toString());
@@ -183,7 +183,7 @@ describe("History Service", () => {
       score: 95,
       maxScore: 100,
       headers: [],
-      catMessage: "Great!",
+      gradeMessage: "Great!",
     });
 
     const found = await historyService.getScanById(userId2, saved._id!.toString());

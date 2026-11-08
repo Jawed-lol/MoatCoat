@@ -4,9 +4,7 @@ import { Observable } from 'rxjs';
 import { AuthService } from './auth.service.ts';
 import {
   ScanResult,
-  ScanRequest,
   CompareResult,
-  ShareResponse,
   ScheduledScan,
   ScheduleRequest,
 } from '../models/scan-result.ts';
@@ -26,11 +24,6 @@ export class ApiService {
   private getHeaders(): HttpHeaders {
     const authHeaders = this.auth.getAuthHeaders();
     return new HttpHeaders(authHeaders);
-  }
-
-  // Scan
-  scan(request: ScanRequest): Observable<ScanResult> {
-    return this.http.post<ScanResult>('/api/scan', request, { headers: this.getHeaders() });
   }
 
   // History
@@ -85,21 +78,6 @@ export class ApiService {
     });
   }
 
-  // Share
-  shareScan(id: string): Observable<ShareResponse> {
-    return this.http.post<ShareResponse>(
-      `/api/scans/${id}/share`,
-      {},
-      { headers: this.getHeaders() },
-    );
-  }
-
-  revokeShare(id: string): Observable<{ success: boolean }> {
-    return this.http.delete<{ success: boolean }>(`/api/scans/${id}/share`, {
-      headers: this.getHeaders(),
-    });
-  }
-
   getSharedScan(token: string): Observable<ScanResult> {
     return this.http.get<ScanResult>(`/api/share/${token}`);
   }
@@ -126,10 +104,6 @@ export class ApiService {
 
   createSchedule(data: ScheduleRequest): Observable<ScheduledScan> {
     return this.http.post<ScheduledScan>('/api/schedules', data, { headers: this.getHeaders() });
-  }
-
-  getSchedule(id: string): Observable<ScheduledScan> {
-    return this.http.get<ScheduledScan>(`/api/schedules/${id}`, { headers: this.getHeaders() });
   }
 
   updateSchedule(id: string, data: ScheduleUpdate): Observable<ScheduledScan> {

@@ -29,7 +29,12 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": [
+              "node_modules/@fontsource-variable/oswald/index.css",
+              "node_modules/@fontsource-variable/source-serif-4/index.css",
+              "node_modules/@fontsource-variable/jetbrains-mono/index.css",
+              "src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {

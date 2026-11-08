@@ -1,178 +1,67 @@
-.auth-container {
-  min-height: 100vh;
+@use '../_inspection-tokens' as *;
+
+.auth-page {
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 2rem 1rem;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  padding-top: var(--space-2xl);
+  padding-bottom: var(--space-2xl);
 }
 
-.auth-card {
-  width: 100%;
-  max-width: 400px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(26, 26, 46, 0.1);
-  padding: 2.5rem;
+.auth-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  width: min(30rem, 100%);
+  padding: var(--space-xl);
 }
 
-.auth-header {
-  text-align: center;
-  margin-bottom: 2rem;
+.auth-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--rule-strong);
 }
 
-.auth-header h1 {
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #1a1a2e;
-  margin: 0 0 0.5rem;
+.auth-head h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
-.auth-header p {
-  color: #6b6b8a;
-  margin: 0;
-  font-size: 1rem;
+/* The crest: a small ruled box, the request's own stamp. */
+.auth-crest {
+  align-self: flex-start;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--stock-shade);
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--space-lg);
 }
 
-.form-group {
+.auth-foot {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.form-group label {
-  font-weight: 600;
-  color: #1a1a2e;
-  font-size: 0.95rem;
-}
-
-.form-group input {
-  padding: 0.875rem 1rem;
-  border: 2px solid #e1e4eb;
-  border-radius: 10px;
-  font-size: 1rem;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-}
-
-.form-group input:focus {
-  outline: none;
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
-}
-
-.form-group input.error {
-  border-color: #ef4444;
-}
-
-.form-group input.error:focus {
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
-}
-
-.error-message {
-  font-size: 0.8rem;
-  color: #ef4444;
-}
-
-.alert {
-  padding: 0.875rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-}
-
-.alert.error {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-}
-
-.btn {
-  padding: 1rem 1.5rem;
-  border: none;
-  border-radius: 10px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    transform 0.1s,
-    box-shadow 0.2s,
-    background-color 0.2s;
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
+  gap: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--rule);
 }
 
-.btn:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-  color: white;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
-}
-
-.btn-primary:hover:not(:disabled) {
-  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
-}
-
-.spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: white;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.auth-footer {
-  margin-top: 1.5rem;
-  text-align: center;
-  color: #6b6b8a;
-  font-size: 0.9rem;
-}
-
-.link-btn {
-  background: none;
-  border: none;
-  color: #4f46e5;
+.link-ref {
+  font-family: var(--font-display);
   font-weight: 600;
-  cursor: pointer;
-  padding: 0;
-  font-size: inherit;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  font-size: 0.875rem;
+  color: var(--slate);
 }
 
-.link-btn:hover {
-  text-decoration: underline;
-}
-
-@media (max-width: 480px) {
-  .auth-card {
-    padding: 1.5rem;
-    border-radius: 12px;
-  }
-
-  .auth-header h1 {
-    font-size: 2rem;
-  }
+.link-ref:hover {
+  color: var(--board);
 }

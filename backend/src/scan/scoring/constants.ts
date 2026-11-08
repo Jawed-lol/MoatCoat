@@ -6,15 +6,6 @@ export type HeaderName =
   | 'Referrer-Policy'
   | 'Permissions-Policy';
 
-export const HEADER_NAMES: ReadonlyArray<HeaderName> = [
-  'Content-Security-Policy',
-  'Strict-Transport-Security',
-  'X-Frame-Options',
-  'X-Content-Type-Options',
-  'Referrer-Policy',
-  'Permissions-Policy',
-] as const;
-
 export const WEIGHTS: Readonly<Record<HeaderName, number>> = {
   'Content-Security-Policy': 30,
   'Strict-Transport-Security': 25,
@@ -89,20 +80,20 @@ export const GRADE_BOUNDARIES: Readonly<Record<string, { min: number; max: numbe
   F: { min: 0, max: 59 },
 } as const;
 
-export const CAT_MESSAGES: Readonly<Record<string, string>> = {
-  'A+': 'Purr-fect! Your moat is impenetrable! 🐱',
-  A: 'Excellent defenses — the cat approves! 🐱',
-  'A-': 'Strong moat, just a tiny leak to patch',
-  'B+': 'Good moat, a few gaps to shore up',
-  B: 'Decent defenses, room for improvement',
-  'B-': 'Your moat has some weak spots',
-  'C+': 'Average protection — several headers need attention',
-  C: 'Your moat has noticeable gaps',
-  'C-': 'Below average — multiple critical headers missing',
-  'D+': 'Weak moat — urgent improvements needed',
-  D: 'Your moat is leaking badly',
-  'D-': 'Critical gaps — immediate action required',
-  F: 'Your moat has collapsed! 😿',
+export const GRADE_MESSAGES: Readonly<Record<string, string>> = {
+  'A+': 'All six headers are in place. Nothing further to fix.',
+  A: 'Strong posture — one header is close to full weight.',
+  'A-': 'Strong posture, with a small gap worth closing.',
+  'B+': 'Good posture — a couple of headers are holding you back.',
+  B: 'Workable, with room to improve on the heavier headers.',
+  'B-': 'Mixed posture — the weak headers are the heavy ones.',
+  'C+': 'Average — several headers need attention, CSP first.',
+  C: 'Below the mark — more than one header is missing outright.',
+  'C-': 'Below the mark — fix the missing headers, then revisit.',
+  'D+': 'Weak — the highest-weighted headers are carrying the loss.',
+  D: 'Weak — most of the weight is being lost on missing headers.',
+  'D-': 'Critical — several headers are absent and the grade shows it.',
+  F: 'Critical — the scored headers are largely absent.',
 } as const;
 
 export interface HeaderEvaluation {

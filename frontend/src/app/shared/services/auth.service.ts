@@ -20,8 +20,6 @@ export class AuthService {
     isAuthenticated: false,
   });
 
-  user = computed(() => this.state().user);
-  token = computed(() => this.state().token);
   isAuthenticated = computed(() => this.state().isAuthenticated);
 
   constructor(

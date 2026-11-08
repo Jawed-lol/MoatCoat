@@ -28,10 +28,12 @@ function writeEntry(entry: LogEntry): void {
 }
 
 export const logger = {
-  debug: (message: string, meta?: Record<string, unknown>) => writeEntry(formatEntry('debug', message, meta)),
-  info: (message: string, meta?: Record<string, unknown>) => writeEntry(formatEntry('info', message, meta)),
-  warn: (message: string, meta?: Record<string, unknown>) => writeEntry(formatEntry('warn', message, meta)),
-  error: (message: string, meta?: Record<string, unknown>) => writeEntry(formatEntry('error', message, meta)),
+  debug: (message: string, meta?: Record<string, unknown>) =>
+    writeEntry(formatEntry('debug', message, meta)),
+  info: (message: string, meta?: Record<string, unknown>) =>
+    writeEntry(formatEntry('info', message, meta)),
+  warn: (message: string, meta?: Record<string, unknown>) =>
+    writeEntry(formatEntry('warn', message, meta)),
+  error: (message: string, meta?: Record<string, unknown>) =>
+    writeEntry(formatEntry('error', message, meta)),
 };
-
-export default logger;

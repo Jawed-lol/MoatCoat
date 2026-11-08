@@ -1,15 +1,16 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service.ts';
 import { ApiService } from '../shared/services/api.service.ts';
 import { CompareResult } from '../shared/models/scan-result.ts';
+import { stampClass, statusClass } from '../shared/grade-stamp.ts';
 
 @Component({
   selector: 'app-compare',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
   templateUrl: './compare.html',
   styleUrl: './compare.scss',
 })
@@ -19,6 +20,10 @@ export class CompareComponent implements OnInit {
   private api = inject(ApiService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private cdr = inject(ChangeDetectorRef);
+
+  readonly stampClass = stampClass;
+  readonly statusClass = statusClass;
 
   compareForm = this.fb.nonNullable.group({
     scanId1: ['', Validators.required],
@@ -38,6 +43,7 @@ export class CompareComponent implements OnInit {
         });
         this.onCompare();
       }
+      this.cdr.markForCheck();
     });
   }
 
@@ -57,10 +63,12 @@ export class CompareComponent implements OnInit {
       next: (data: CompareResult) => {
         this.result = data;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.error = err.error?.error || 'Failed to compare scans';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -91,5 +99,14 @@ export class CompareComponent implements OnInit {
 
   goBack(): void {
     this.router.navigate(['/history']);
+  }
+
+  getDeltaSign(delta: number): string {
+    return delta >= 0 ? '+' : '';
+  }
+
+  /** Which way the grade moved, for the ruled difference sheet. */
+  deltaDirection(delta: number): string {
+    return delta < 0 ? 'down' : 'up';
   }
 }

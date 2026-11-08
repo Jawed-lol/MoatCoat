@@ -31,6 +31,7 @@ export const routes: Routes = [
   { path: 'history', component: HistoryComponent, canActivate: [authGuard] },
   { path: 'history/:id', component: ReportCardComponent, canActivate: [authGuard] },
   { path: 'compare', component: CompareComponent, canActivate: [authGuard] },
+  { path: 'compare/:id1/:id2', component: CompareComponent, canActivate: [authGuard] },
   { path: 'schedule', component: ScheduleComponent, canActivate: [authGuard] },
   { path: 'share/:token', component: ShareComponent },
   { path: '**', redirectTo: '' },

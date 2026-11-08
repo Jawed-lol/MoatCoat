@@ -1,1 +1,46 @@
-<router-outlet />
+<!-- The field chart rule runs the whole width of every page: a masthead of stock
+     clipped to the board, and a colophon that repeats it at the foot. -->
+<header class="masthead">
+  <div class="masthead-inner container">
+    <a class="wordmark" routerLink="">
+      <span class="wordmark-device" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <rect x="1.5" y="1.5" width="21" height="21" fill="none" stroke="currentColor" />
+          <path d="M1.5 9h21M1.5 15h21" fill="none" stroke="currentColor" />
+          <path d="M9 9v6M15 9v6" fill="none" stroke="currentColor" />
+        </svg>
+      </span>
+      <span class="wordmark-text">
+        <span class="wordmark-name">Moat Coat</span>
+        <span class="wordmark-sub ref">Security-header field inspection</span>
+      </span>
+    </a>
+    <nav class="masthead-nav" aria-label="Main">
+      <a class="masthead-link" routerLink="/scan" routerLinkActive="is-current">Scan</a>
+      <a class="masthead-link" routerLink="/history" routerLinkActive="is-current">History</a>
+      <a class="masthead-link" routerLink="/compare" routerLinkActive="is-current">Compare</a>
+      <a class="masthead-link" routerLink="/schedule" routerLinkActive="is-current">Schedule</a>
+      <a class="btn btn--primary btn--sm" routerLink="/login">Log in</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer class="colophon">
+  <div class="container colophon-inner">
+    <p class="colophon-note">
+      Six security headers, 100 points, one grade band. Scoring runs on the server, so a grade
+      printed on this page cannot be forged in the browser.
+    </p>
+    <nav class="colophon-links" aria-label="Footer">
+      <a routerLink="/scan">Inspect a site</a>
+      <a routerLink="/history">History</a>
+      <a routerLink="/compare">Compare</a>
+      <a href="https://github.com/Jawed-lol/MoatCoat" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <p class="ref colophon-copy">Moat Coat · open source · grades recomputed from live headers</p>
+  </div>
+</footer>

@@ -1,135 +1,125 @@
-<div class="compare-container">
-  <header class="compare-header">
-    <button class="btn-back" (click)="goBack()">&larr; Back to History</button>
-    <h1>🐱 Compare Scans</h1>
-    <p class="subtitle">Side-by-side security header comparison</p>
+<!-- Two transcripts laid side by side, with the difference ruled out beneath. -->
+<div class="container compare-page">
+  <header class="compare-head">
+    <a class="compare-back ref" routerLink="/history">&larr; Register</a>
+    <h1>Comparison</h1>
+    <p class="compare-sub">Put two inspections of the same site beside each other.</p>
   </header>
 
-  <main class="compare-main">
-    <form [formGroup]="compareForm" (ngSubmit)="onCompare()" class="compare-form">
-      <div class="form-row">
-        <div class="form-group">
-          <label for="scanId1">Scan 1 ID</label>
-          <input
-            id="scanId1"
-            type="text"
-            formControlName="scanId1"
-            placeholder="Enter scan ID"
-            [class.error]="
-              compareForm.get('scanId1')?.invalid && compareForm.get('scanId1')?.touched
-            "
-          />
-          @if (compareForm.get('scanId1')?.invalid && compareForm.get('scanId1')?.touched) {
-            <span class="error-message">Scan ID required</span>
-          }
-        </div>
-
-        <div class="form-group">
-          <label for="scanId2">Scan 2 ID</label>
-          <input
-            id="scanId2"
-            type="text"
-            formControlName="scanId2"
-            placeholder="Enter scan ID"
-            [class.error]="
-              compareForm.get('scanId2')?.invalid && compareForm.get('scanId2')?.touched
-            "
-          />
-          @if (compareForm.get('scanId2')?.invalid && compareForm.get('scanId2')?.touched) {
-            <span class="error-message">Scan ID required</span>
-          }
-        </div>
+  <div class="compare-body grid-chart">
+    <form [formGroup]="compareForm" (ngSubmit)="onCompare()" class="sheet sheet-pad compare-form">
+      <div class="field">
+        <label class="field-label" for="scanId1">Earlier inspection ID</label>
+        <input
+          id="scanId1"
+          class="input"
+          [class.input--error]="
+            compareForm.get('scanId1')?.invalid && compareForm.get('scanId1')?.touched
+          "
+          type="text"
+          formControlName="scanId1"
+          placeholder="Paste the scan ID"
+        />
       </div>
-
-      <button type="submit" class="btn btn-primary" [disabled]="compareForm.invalid || loading">
-        @if (loading) {
-          <span class="spinner"></span> Comparing...
-        } @else {
-          Compare
-        }
+      <div class="field">
+        <label class="field-label" for="scanId2">Later inspection ID</label>
+        <input
+          id="scanId2"
+          class="input"
+          [class.input--error]="
+            compareForm.get('scanId2')?.invalid && compareForm.get('scanId2')?.touched
+          "
+          type="text"
+          formControlName="scanId2"
+          placeholder="Paste the scan ID"
+        />
+      </div>
+      @if (compareForm.get('scanId1')?.invalid && compareForm.get('scanId1')?.touched) {
+        <p class="field-error">The first scan ID is required</p>
+      }
+      @if (compareForm.get('scanId2')?.invalid && compareForm.get('scanId2')?.touched) {
+        <p class="field-error">The second scan ID is required</p>
+      }
+      <button
+        class="btn btn--primary btn--lg btn--full"
+        type="submit"
+        [disabled]="compareForm.invalid || loading"
+      >
+        {{ loading ? 'Comparing…' : 'Compare' }}
       </button>
-
       @if (error) {
-        <div class="alert error">{{ error }}</div>
+        <p class="alert ref">{{ error }}</p>
       }
     </form>
 
     @if (result) {
       <section class="compare-results">
-        <div class="scan-summary">
-          <article class="scan-card" [class]="getGradeClass(result.scan1.grade)">
-            <header>
-              <h3>Scan 1</h3>
-              <span class="grade-badge" [class]="getGradeClass(result.scan1.grade)">{{
-                result.scan1.grade
-              }}</span>
-            </header>
-            <div class="scan-details">
-              <p class="scan-url">{{ result.scan1.url }}</p>
-              <p class="scan-meta">Score: {{ result.scan1.score }} / 100</p>
-              <p class="scan-meta">{{ result.scan1.scannedAt | date: 'medium' }}</p>
-            </div>
-          </article>
-
-          <article class="scan-card" [class]="getGradeClass(result.scan2.grade)">
-            <header>
-              <h3>Scan 2</h3>
-              <span class="grade-badge" [class]="getGradeClass(result.scan2.grade)">{{
-                result.scan2.grade
-              }}</span>
-            </header>
-            <div class="scan-details">
-              <p class="scan-url">{{ result.scan2.url }}</p>
-              <p class="scan-meta">Score: {{ result.scan2.score }} / 100</p>
-              <p class="scan-meta">{{ result.scan2.scannedAt | date: 'medium' }}</p>
-            </div>
-          </article>
+        <div class="pair">
+          @for (side of [result.scan1, result.scan2]; track side.url + side.scannedAt) {
+            <article class="sheet pair-sheet">
+              <header class="pair-rule">
+                <span class="pair-index ref">{{ $index === 0 ? 'Scan 1' : 'Scan 2' }}</span>
+                <span class="stamp stamp--row" [class]="stampClass(side.grade)">
+                  <span class="stamp-grade">{{ side.grade }}</span>
+                </span>
+              </header>
+              <div class="pair-body">
+                <p class="pair-url">{{ side.url }}</p>
+                <p class="ref pair-meta">
+                  {{ side.score }} / 100 points · inspected {{ side.scannedAt | date: 'medium' }}
+                </p>
+              </div>
+            </article>
+          }
         </div>
 
-        <div class="diff-summary">
-          <h2>Difference</h2>
-          <div class="delta-badges">
-            <span class="delta-badge" [class]="getDeltaClass(result.diff.gradeDelta)">
-              Grade: {{ result.diff.gradeDelta }}
+        <div class="sheet delta-sheet">
+          <h2 class="sheet-heading">Difference</h2>
+          <div class="delta-line">
+            <span class="delta-stamp ref">{{ result.diff.gradeDelta }}</span>
+            <span class="delta-score">
+              {{ getDeltaSign(result.diff.scoreDelta) }}{{ result.diff.scoreDelta }} points
             </span>
-            <span class="delta-badge" [class]="getDeltaClass(result.diff.scoreDelta)">
-              Score: {{ result.diff.scoreDelta >= 0 ? '+' : '' }}{{ result.diff.scoreDelta }}
-            </span>
+            <p class="hint delta-note">
+              The grade moved {{ deltaDirection(result.diff.scoreDelta) }}.
+            </p>
           </div>
         </div>
 
-        <section class="headers-diff">
-          <h2>Header Comparison</h2>
-          <div class="diff-table-wrapper">
-            <table class="diff-table">
-              <thead>
+        <div class="sheet table-sheet">
+          <h2 class="sheet-heading">Header comparison</h2>
+          <table class="diff-table">
+            <thead>
+              <tr>
+                <th>Header</th>
+                <th>Scan 1</th>
+                <th>Scan 2</th>
+                <th>Change</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (header of result.diff.headers; track header.name) {
                 <tr>
-                  <th>Header</th>
-                  <th>Scan 1</th>
-                  <th>Scan 2</th>
-                  <th>Change</th>
+                  <td class="header-name">{{ formatHeaderName(header.name) }}</td>
+                  <td [class]="'tag tag--' + statusClass(header.scan1.status)">
+                    {{ header.scan1.status | titlecase }} ({{ header.scan1.score }})
+                  </td>
+                  <td [class]="'tag tag--' + statusClass(header.scan2.status)">
+                    {{ header.scan2.status | titlecase }} ({{ header.scan2.score }})
+                  </td>
+                  <td
+                    class="delta-cell"
+                    [class.delta-cell--up]="deltaDirection(header.delta) === 'up'"
+                    [class.delta-cell--down]="deltaDirection(header.delta) === 'down'"
+                  >
+                    {{ getDeltaSign(header.delta) }}{{ header.delta }}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                @for (header of result.diff.headers; track header.name) {
-                  <tr>
-                    <td class="header-name">{{ formatHeaderName(header.name) }}</td>
-                    <td class="status-cell" [class]="getStatusClass(header.scan1.status)">
-                      {{ header.scan1.status | titlecase }} ({{ header.scan1.score }})
-                    </td>
-                    <td class="status-cell" [class]="getStatusClass(header.scan2.status)">
-                      {{ header.scan2.status | titlecase }} ({{ header.scan2.score }})
-                    </td>
-                    <td class="delta-cell" [class]="getDeltaClass(header.delta)">
-                      {{ header.delta >= 0 ? '+' : '' }}{{ header.delta }}
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
+              }
+            </tbody>
+          </table>
+        </div>
       </section>
     }
-  </main>
+  </div>
 </div>

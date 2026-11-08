@@ -1,13 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -15,6 +15,7 @@ export class LoginComponent {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
   private route = inject(ActivatedRoute);
 
   loginForm = this.fb.nonNullable.group({
@@ -39,6 +40,7 @@ export class LoginComponent {
     this.auth.login(email, password).subscribe({
       next: () => {
         this.loading = false;
+        this.cdr.markForCheck();
         // Redirect to scan form or preserved returnUrl
         const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/scan';
         this.router.navigateByUrl(returnUrl);
@@ -46,6 +48,7 @@ export class LoginComponent {
       error: (err) => {
         this.loading = false;
         this.error = err.error?.error || 'Login failed. Please try again.';
+        this.cdr.markForCheck();
       },
     });
   }

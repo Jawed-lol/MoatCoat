@@ -1,59 +1,63 @@
-<div class="auth-container">
-  <div class="auth-card">
-    <header class="auth-header">
-      <h1>🐱 Moat Cat</h1>
-      <p>Create your account to track scans</p>
+<!-- Registration as a filed request: the crest runs first, then the fields, ruled. -->
+<div class="container auth-page">
+  <div class="sheet auth-sheet">
+    <header class="auth-head">
+      <span class="auth-crest ref">New file</span>
+      <h1>Create account</h1>
+      <p class="hint">An account keeps your inspection register across sessions.</p>
     </header>
 
     <form [formGroup]="registerForm" (ngSubmit)="onRegister()" class="auth-form">
-      <div class="form-group">
-        <label for="email">Email</label>
+      <div class="field">
+        <label class="field-label" for="email">Email</label>
         <input
           id="email"
+          class="input"
+          [class.input--error]="
+            registerForm.get('email')?.invalid && registerForm.get('email')?.touched
+          "
           type="email"
           formControlName="email"
           placeholder="you@example.com"
-          [class.error]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched"
         />
         @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
-          <span class="error-message">Valid email required</span>
+          <span class="field-error">A valid email is required</span>
         }
       </div>
 
-      <div class="form-group">
-        <label for="password">Password</label>
+      <div class="field">
+        <label class="field-label" for="password">Password</label>
         <input
           id="password"
-          type="password"
-          formControlName="password"
-          placeholder="••••••••"
-          [class.error]="
+          class="input"
+          [class.input--error]="
             registerForm.get('password')?.invalid && registerForm.get('password')?.touched
           "
+          type="password"
+          formControlName="password"
+          placeholder="Password"
         />
         @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
-          <span class="error-message">{{ getPasswordError() }}</span>
+          <span class="field-error">{{ getPasswordError() }}</span>
         }
       </div>
 
       @if (error) {
-        <div class="alert error">{{ error }}</div>
+        <p class="alert ref">{{ error }}</p>
       }
 
-      <button type="submit" class="btn btn-primary" [disabled]="registerForm.invalid || loading">
-        @if (loading) {
-          <span class="spinner"></span> Creating account...
-        } @else {
-          Create Account
-        }
+      <button
+        class="btn btn--primary btn--lg btn--full"
+        type="submit"
+        [disabled]="registerForm.invalid || loading"
+      >
+        {{ loading ? 'Creating account…' : 'Create account' }}
       </button>
     </form>
 
-    <footer class="auth-footer">
-      <p>
-        Already have an account?
-        <a routerLink="/login" class="link-btn">Sign in</a>
-      </p>
+    <footer class="auth-foot">
+      <span class="hint">Already filed?</span>
+      <a class="link-ref" routerLink="/login">Sign in</a>
     </footer>
   </div>
 </div>

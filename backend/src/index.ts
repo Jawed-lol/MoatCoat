@@ -28,6 +28,10 @@ import {
 import { setupSwagger } from './swagger.js';
 import { logger } from './utils/logger.js';
 
+// Start the scheduled-scan worker so `CRON_INTERVAL_MS` schedules actually fire.
+// `connectDB()` is idempotent, so sharing the DB connection with this file is safe.
+import './schedule/cron.worker.js';
+
 const app = express();
 
 const PORT = process.env.PORT || 3000;
@@ -48,19 +52,20 @@ app.use(rateLimit);
 // Health check
 app.get('/health', async (_req, res) => {
   const dbHealthy = isDBHealthy();
-  res.status(dbHealthy ? 200 : 503).json({ 
+  res.status(dbHealthy ? 200 : 503).json({
     status: dbHealthy ? 'ok' : 'degraded',
     timestamp: new Date().toISOString(),
-    database: dbHealthy ? 'connected' : 'disconnected'
+    database: dbHealthy ? 'connected' : 'disconnected',
   });
 });
 
 // Scan route (optional auth - saves to history if authenticated)
 app.post('/api/scan', optionalAuthMiddleware, validateScanRequest, scanController);
 
-// Auth routes
-app.post('/api/auth/register', rateLimit, registerController);
-app.post('/api/auth/login', rateLimit, loginController);
+// Auth routes (rate limit is applied globally via `app.use(rateLimit)` above;
+// applying it again here double-counts and rejects legitimate requests).
+app.post('/api/auth/register', registerController);
+app.post('/api/auth/login', loginController);
 app.get('/api/auth/me', authMiddleware, meController);
 
 // History routes (require auth)
@@ -85,16 +90,20 @@ app.delete('/api/schedules/:id', authMiddleware, deleteScheduleController);
 setupSwagger(app);
 
 // Connect to DB and start server
-connectDB()
-  .then(() => {
-    app.listen(PORT, () => {
-      logger.info(`Moat Cat backend running on http://localhost:${PORT}`);
-      logger.info(`Swagger UI available at http://localhost:${PORT}/api-docs`);
-    });
-  })
-  .catch((err) => {
-    logger.error('Failed to connect to MongoDB', { error: err });
-    process.exit(1);
+// shortcut: listen waits on Mongo, so the API is down without a database
+// even though scan/auth-less routes don't need one; start the listener
+// unconditionally when Mongo is unreachable.
+const dbReady = connectDB()
+  .then(() => true)
+  .catch(() => false);
+dbReady.then((ok) => {
+  if (!ok) {
+    logger.warn('Starting without MongoDB: DB-backed routes (auth, history, schedules) will fail');
+  }
+  app.listen(PORT, () => {
+    logger.info(`Moat Coat backend running on http://localhost:${PORT}`);
+    logger.info(`Swagger UI available at http://localhost:${PORT}/api-docs`);
   });
+});
 
 export { app };

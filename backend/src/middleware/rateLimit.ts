@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
 
-const WINDOW_MS = 60_000;
 const MAX_REQUESTS = process.env.NODE_ENV === 'test' ? 1000 : 10;
 
 function getClientIP(req: Request): string {
@@ -9,21 +8,26 @@ function getClientIP(req: Request): string {
 
 let redis: any = null;
 
-function getRedis(): any {
+async function getRedis(): Promise<any> {
   if (redis) return redis;
   const url = process.env.REDIS_URL;
   if (!url) return null;
   try {
-    const Redis = require('ioredis');
-    redis = new Redis(process.env.REDIS_URL!, { maxRetriesPerRequest: 1, retryStrategy: () => null });
+    const { default: Redis } = await import('ioredis');
+    redis = new (Redis as any)(process.env.REDIS_URL!, {
+      maxRetriesPerRequest: 1,
+      retryStrategy: () => null,
+    });
     return redis;
   } catch {
     return null;
   }
 }
 
-async function incrementWithRedis(ip: string): Promise<{ count: number; windowStart: number } | null> {
-  const r = getRedis();
+async function incrementWithRedis(
+  ip: string
+): Promise<{ count: number; windowStart: number } | null> {
+  const r = await getRedis();
   if (!r) return null;
   const key = 'ratelimit:' + ip;
   const now = Date.now();
@@ -46,9 +50,54 @@ function cleanupMemoryStore(now: number): void {
   }
 }
 
+function setRateLimitHeaders(res: Response, count: number, windowStart: number): void {
+  const remaining = Math.max(0, MAX_REQUESTS - count);
+  const reset = Math.ceil((windowStart + 60000) / 1000);
+
+  res.set('X-RateLimit-Limit', String(MAX_REQUESTS));
+  res.set('X-RateLimit-Remaining', String(remaining));
+  res.set('X-RateLimit-Reset', String(reset));
+}
+
+function rateLimitExceeded(res: Response, windowStart: number): void {
+  const retryAfter = Math.ceil((windowStart + 60000 - Date.now()) / 1000);
+  res.set('Retry-After', String(retryAfter));
+  res.status(429).json({
+    error: 'Rate limit exceeded. Try again later.',
+    retryAfter,
+  });
+}
+
 export async function rateLimit(req: Request, res: Response, next: NextFunction): Promise<void> {
   const ip = getClientIP(req);
   const now = Date.now();
+
+  // Redis is the primary store so the limit is shared across processes;
+  // fall back to the in-memory store when Redis is unavailable.
+  const redisClient = await getRedis();
+  if (redisClient) {
+    const result = await incrementWithRedis(ip);
+    if (!result) {
+      // Redis disconnected mid-request: fall back to memory store.
+      const entry = memoryStore.get(ip) ?? { count: 0, windowStart: now };
+      entry.count++;
+      memoryStore.set(ip, entry);
+      setRateLimitHeaders(res, entry.count, entry.windowStart);
+      if (entry.count > MAX_REQUESTS) {
+        rateLimitExceeded(res, entry.windowStart);
+        return;
+      }
+      next();
+      return;
+    }
+    setRateLimitHeaders(res, result.count, result.windowStart);
+    if (result.count > MAX_REQUESTS) {
+      rateLimitExceeded(res, result.windowStart);
+      return;
+    }
+    next();
+    return;
+  }
 
   // Probabilistic cleanup: only run cleanup ~1% of requests
   if (Math.random() < 0.01) {
@@ -63,20 +112,10 @@ export async function rateLimit(req: Request, res: Response, next: NextFunction)
 
   entry.count++;
 
-  const remaining = Math.max(0, MAX_REQUESTS - entry.count);
-  const reset = Math.ceil((entry.windowStart + 60000) / 1000);
-
-  res.set('X-RateLimit-Limit', String(MAX_REQUESTS));
-  res.set('X-RateLimit-Remaining', String(remaining));
-  res.set('X-RateLimit-Reset', String(reset));
+  setRateLimitHeaders(res, entry.count, entry.windowStart);
 
   if (entry.count > MAX_REQUESTS) {
-    const retryAfter = Math.ceil((entry.windowStart + 60000 - Date.now()) / 1000);
-    res.set('Retry-After', String(retryAfter));
-    res.status(429).json({
-      error: 'Rate limit exceeded. Try again later.',
-      retryAfter,
-    });
+    rateLimitExceeded(res, entry.windowStart);
     return;
   }
 

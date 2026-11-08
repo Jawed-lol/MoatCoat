@@ -1,58 +1,71 @@
-<div class="share-container">
-  <header class="share-header">
-    <h1>Shared Security Scan</h1>
-    <p class="shared-badge">🔗 This scan was shared publicly</p>
+<!-- A shared sheet: the same field chart, published for anyone reading it. -->
+<div class="container share-page">
+  <header class="share-head">
+    <div class="stack">
+      <h1>Shared inspection</h1>
+      <p class="share-sub">Filed under a public link. Anyone with the link can read this sheet.</p>
+    </div>
+    <button class="btn btn--quiet" (click)="goBack()">Back</button>
   </header>
 
   @if (loading) {
-    <div class="loading">Loading scan...</div>
+    <div class="loading ref">Pulling the shared sheet…</div>
   } @else if (error) {
-    <div class="error">{{ error }}</div>
+    <div class="sheet sheet-pad share-fallback">
+      <p class="field-error">{{ error }}</p>
+      <button class="btn btn--primary" (click)="goBack()">Back home</button>
+    </div>
   } @else if (result) {
-    <div class="report-card">
-      <div class="report-header">
-        <div class="url-section">
-          <span class="url-label">Scanned URL:</span>
-          <a class="url-link" [href]="result.url" target="_blank" rel="noopener">{{
+    <article class="sheet share-sheet">
+      <header class="share-rule">
+        <div class="share-site">
+          <span class="ref share-caption">Site inspected</span>
+          <a class="share-url" [href]="result.url" target="_blank" rel="noopener">{{
             result.url
           }}</a>
         </div>
-        <div class="grade-section">
-          <span class="grade-badge" [class]="'grade-' + getGradeClass(result.grade)">{{
-            result.grade
-          }}</span>
-          <span class="score">Score: {{ result.score }} / {{ result.maxScore }}</span>
+        <div class="share-grade">
+          <span class="stamp stamp--lg" [class]="stampClass(result.grade)">
+            <span class="stamp-grade">{{ result.grade }}</span>
+          </span>
+          <span class="share-score ref">{{ result.score }} / {{ result.maxScore }}</span>
         </div>
-      </div>
+      </header>
 
-      <div class="cat-message">{{ result.catMessage }}</div>
+      <p class="share-note">{{ result.gradeMessage }}</p>
 
-      <div class="headers-grid">
+      <div class="grid-chart share-headers">
         @for (header of result.headers; track header.name) {
-          <div class="header-card" [class]="getStatusClass(header.status)">
-            <div class="header-name">{{ formatHeaderName(header.name) }}</div>
-            <div class="header-status">
-              <span class="status-badge" [class]="getStatusClass(header.status)">
-                {{ header.status | titlecase }}
-              </span>
-              <span class="header-score">{{ header.score }} / {{ header.maxScore }}</span>
+          <div class="sheet share-header" [class]="'header-' + statusClass(header.status)">
+            <div class="header-top">
+              <span class="header-name">{{ formatHeaderName(header.name) }}</span>
+              <span class="header-pts ref">{{ header.score }}/{{ header.maxScore }}</span>
             </div>
+            <div class="weight-bar" role="presentation">
+              <span
+                class="weight-bar__fill"
+                [class]="'weight-bar--' + statusClass(header.status)"
+                [style.width]="(header.score / header.maxScore) * 100 + '%'"
+              ></span>
+            </div>
+            <span class="tag tag--{{ statusClass(header.status) }}">{{
+              header.status | titlecase
+            }}</span>
             @if (header.present && header.value) {
-              <div class="header-value">{{ header.value }}</div>
+              <p class="header-value">{{ header.value }}</p>
             }
-            <div class="header-explanation">{{ header.explanation }}</div>
-            <div class="header-fix">{{ header.fix }}</div>
+            <p class="header-explanation">{{ header.explanation }}</p>
+            <p class="header-fix">{{ header.fix }}</p>
           </div>
         }
       </div>
 
-      <div class="report-footer">
-        <small>Scanned on {{ result.scannedAt | date: 'medium' }}</small>
-      </div>
-    </div>
+      <footer class="share-foot">
+        <span class="ref">Filed {{ result.scannedAt | date: 'medium' }}</span>
+        <span class="ref"
+          >Scores recomputed on the server; this sheet cannot be forged in-browser.</span
+        >
+      </footer>
+    </article>
   }
-
-  <div class="actions">
-    <button (click)="goBack()" class="btn btn-secondary">← Back to Home</button>
-  </div>
 </div>

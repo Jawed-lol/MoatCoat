@@ -4,7 +4,7 @@ import { isPrivateIP, isBlockedHostname } from '../utils/ip.js';
 const MAX_REDIRECTS = 5;
 const CONNECT_TIMEOUT = 5000;
 const READ_TIMEOUT = 10000;
-const USER_AGENT = 'MoatCat/1.0 (+https://github.com/Jawed-lol/MoatCoat)';
+const USER_AGENT = 'MoatCoat/1.0 (+https://github.com/Jawed-lol/MoatCoat)';
 
 export interface FetchResult {
   url: string;
@@ -39,20 +39,28 @@ function validateIP(ip: string, _originalUrl: string): void {
   }
 }
 
-async function validateHostname(hostname: string, _originalUrl: string): Promise<void> {
-  if (isBlockedHostname(hostname)) {
-    throw new FetchError(`Blocked: ${hostname} is a private/internal hostname`, 'BLOCKED');
+function assertPublicHost(url: URL): void {
+  // new URL(...).hostname wraps IPv6 literals in brackets (e.g. '[::1]'),
+  // which would otherwise slip past isPrivateIP's bare-address checks.
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  if (isPrivateIP(host)) {
+    throw new FetchError(`Blocked: ${url.hostname} is a private/internal IP`, 'BLOCKED');
+  }
+  if (isBlockedHostname(url.hostname)) {
+    throw new FetchError(`Blocked: ${url.hostname} is a private/internal hostname`, 'BLOCKED');
   }
 }
 
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
-  _connectTimeout: number,
-  _readTimeout: number
+  connectTimeout: number,
+  readTimeout: number
 ): Promise<Response> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), CONNECT_TIMEOUT);
+  let readTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const connectTimer = setTimeout(() => controller.abort(), connectTimeout);
 
   try {
     const response = await fetch(url, {
@@ -60,12 +68,21 @@ async function fetchWithTimeout(
       signal: controller.signal,
     } as Parameters<typeof fetch>[1]);
 
-    clearTimeout(timeoutId);
+    clearTimeout(connectTimer);
+
+    // Apply a read timeout so a stalled response body can't hang forever.
+    readTimer = setTimeout(() => controller.abort(), readTimeout);
+    try {
+      await response.arrayBuffer();
+    } finally {
+      if (readTimer) clearTimeout(readTimer);
+    }
+
     // SAFETY: undici Response is structurally compatible with the Response
     // shape used by callers (.status, .headers, .json()).
     return response as unknown as Response;
   } catch (e) {
-    clearTimeout(timeoutId);
+    if (readTimer) clearTimeout(readTimer);
     if (e instanceof Error && e.name === 'AbortError') {
       throw new FetchError('Connection timeout', 'TIMEOUT');
     }
@@ -88,13 +105,10 @@ export async function fetchHeaders(inputUrl: string): Promise<FetchResult> {
     throw new FetchError('Only HTTP/HTTPS protocols allowed', 'INVALID_URL');
   }
 
-  // Always check hostname - both IPs and domain names
-  if (isPrivateIP(url.hostname)) {
-    throw new FetchError(`Blocked: ${url.hostname} is a private/internal IP`, 'BLOCKED');
-  }
-  await validateHostname(url.hostname, inputUrl);
+  assertPublicHost(url);
 
-  // For non-IP hostnames, resolve DNS and check each IP
+  // For domain names, resolve DNS and check each resolved IP (defense in depth
+  // against DNS rebinding / hostnames that resolve to private IPs).
   const isIPAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(url.hostname) || url.hostname.includes(':');
   if (!isIPAddress) {
     const ips = await resolveHostname(url.hostname);
@@ -140,7 +154,7 @@ export async function fetchHeaders(inputUrl: string): Promise<FetchResult> {
           throw new FetchError('Invalid redirect URL', 'INVALID_URL');
         }
 
-        await validateHostname(redirectUrl.hostname, currentUrl);
+        assertPublicHost(redirectUrl);
         const redirectIPs = await resolveHostname(redirectUrl.hostname);
         for (const ip of redirectIPs) {
           validateIP(ip, currentUrl);

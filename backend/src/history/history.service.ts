@@ -16,7 +16,7 @@ function scansCollection() {
 }
 
 function filterHeaders(headers: HeaderResult[]): HeaderResult[] {
-  return headers.filter(h => ALLOWED_HEADERS.has(h.name.toLowerCase()));
+  return headers.filter((h) => ALLOWED_HEADERS.has(h.name.toLowerCase()));
 }
 
 export async function saveScan(
@@ -27,7 +27,7 @@ export async function saveScan(
     score: number;
     maxScore: number;
     headers: HeaderResult[];
-    catMessage: string;
+    gradeMessage: string;
     scheduledScanId?: ObjectId;
   }
 ): Promise<ScanHistory> {
@@ -42,7 +42,7 @@ export async function saveScan(
     score: scanData.score,
     maxScore: scanData.maxScore,
     headers: filterHeaders(scanData.headers),
-    catMessage: scanData.catMessage,
+    gradeMessage: scanData.gradeMessage,
     isPublic: false,
     scheduledScanId: scanData.scheduledScanId,
   };

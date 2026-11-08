@@ -10,9 +10,13 @@ export function setTestDB(testDb: Db): void {
   db = testDb;
 }
 
-async function connectWithRetry(uri: string, maxRetries = 5, baseDelay = 1000): Promise<MongoClient> {
+async function connectWithRetry(
+  uri: string,
+  maxRetries = 5,
+  baseDelay = 1000
+): Promise<MongoClient> {
   let lastError: Error | null = null;
-  
+
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const client = new MongoClient(uri);
@@ -22,16 +26,16 @@ async function connectWithRetry(uri: string, maxRetries = 5, baseDelay = 1000): 
     } catch (err) {
       lastError = err as Error;
       const delay = baseDelay * Math.pow(2, attempt - 1);
-      logger.warn(`MongoDB connection attempt ${attempt}/${maxRetries} failed`, { 
+      logger.warn(`MongoDB connection attempt ${attempt}/${maxRetries} failed`, {
         error: (err as Error).message,
-        retryIn: `${delay}ms`
+        retryIn: `${delay}ms`,
       });
       if (attempt < maxRetries) {
-        await new Promise(resolve => setTimeout(resolve, delay));
+        await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
   }
-  
+
   throw lastError || new Error('Failed to connect to MongoDB after retries');
 }
 

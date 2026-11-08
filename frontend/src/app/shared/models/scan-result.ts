@@ -16,7 +16,7 @@ export interface ScanResult {
   score: number;
   maxScore: number;
   headers: HeaderResult[];
-  catMessage: string;
+  gradeMessage: string;
   isShared?: boolean;
 }
 

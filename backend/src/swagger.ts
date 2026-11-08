@@ -4,12 +4,12 @@ import { logger } from './utils/logger.js';
 const swaggerDocument = {
   openapi: '3.0.0',
   info: {
-    title: 'Moat Cat API',
+    title: 'Moat Coat API',
     version: '1.0.0',
     description:
       'Security Header Scanner API - Scan websites for security headers and get graded reports',
     contact: {
-      name: 'Moat Cat Team',
+      name: 'Moat Coat Team',
       url: 'https://github.com/Jawed-lol/MoatCoat',
     },
   },
@@ -64,7 +64,7 @@ const swaggerDocument = {
               },
             },
           },
-          catMessage: { type: 'string' },
+          gradeMessage: { type: 'string' },
           _id: { type: 'string' },
         },
       },
@@ -669,7 +669,7 @@ export function setupSwagger(app: any): void {
     swaggerUi.serve,
     swaggerUi.setup(swaggerDocument, {
       customCss: '.swagger-ui .topbar { display: none }',
-      customSiteTitle: 'Moat Cat API Documentation',
+      customSiteTitle: 'Moat Coat API Documentation',
     })
   );
   logger.info('Swagger UI available at /api-docs');

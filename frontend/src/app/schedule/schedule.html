@@ -1,128 +1,129 @@
-<div class="schedule-container">
-  <header class="schedule-header">
-    <h1>Scheduled Scans</h1>
-    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
-      {{ showCreateForm ? 'Cancel' : 'New Schedule' }}
+<!-- The standing orders: sites inspected on a schedule, ruled like the register. -->
+<div class="container schedule-page">
+  <header class="schedule-head">
+    <div class="stack">
+      <h1>Standing orders</h1>
+      <p class="schedule-sub">Name a site and a cadence; it is re-inspected without being asked.</p>
+    </div>
+    <button class="btn btn--primary" (click)="showCreateForm = !showCreateForm">
+      {{ showCreateForm ? 'Cancel' : 'New standing order' }}
     </button>
   </header>
 
   @if (showCreateForm) {
-    <div class="create-form-card">
-      <h2>Create Scheduled Scan</h2>
-      <form [formGroup]="createForm" (ngSubmit)="onCreate()">
-        <div class="form-group">
-          <label for="url">URL to scan</label>
-          <input
-            id="url"
-            type="url"
-            formControlName="url"
-            placeholder="https://example.com"
-            required
-          />
-          @if (createForm.get('url')?.invalid && createForm.get('url')?.touched) {
-            <span class="error-text">Valid HTTP/HTTPS URL required</span>
-          }
-        </div>
-
-        <div class="form-group">
-          <label for="frequency">Frequency</label>
-          <select id="frequency" formControlName="frequency" required>
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
-          </select>
-        </div>
-
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || loading">
-            {{ loading ? 'Creating...' : 'Create Schedule' }}
-          </button>
-          <button
-            type="button"
-            class="btn btn-secondary"
-            (click)="showCreateForm = false"
-            [disabled]="loading"
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
-    </div>
+    <form [formGroup]="createForm" (ngSubmit)="onCreate()" class="sheet sheet-pad create-form">
+      <h2 class="sheet-heading">Create a standing order</h2>
+      <div class="field">
+        <label class="field-label" for="url">Site to inspect</label>
+        <input
+          id="url"
+          class="input"
+          [class.input--error]="createForm.get('url')?.invalid && createForm.get('url')?.touched"
+          type="url"
+          formControlName="url"
+          placeholder="https://example.com"
+        />
+        @if (createForm.get('url')?.invalid && createForm.get('url')?.touched) {
+          <span class="field-error">A valid http:// or https:// address is required</span>
+        } @else {
+          <span class="hint">The scan runs with no account attached — only the URL is used.</span>
+        }
+      </div>
+      <div class="field">
+        <label class="field-label" for="frequency">Cadence</label>
+        <select id="frequency" class="input" formControlName="frequency">
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" [disabled]="createForm.invalid || loading">
+          {{ loading ? 'Filing…' : 'File the order' }}
+        </button>
+        <button
+          class="btn btn--quiet"
+          type="button"
+          (click)="showCreateForm = false"
+          [disabled]="loading"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
   }
 
   @if (error) {
-    <div class="error-banner">{{ error }}</div>
+    <p class="alert ref">{{ error }}</p>
   }
 
   @if (loading && !showCreateForm && schedules.length === 0) {
-    <div class="loading">Loading schedules...</div>
+    <div class="loading ref">Reading the standing orders…</div>
   } @else if (!loading && schedules.length === 0) {
-    <div class="empty-state">
-      <p>No scheduled scans yet.</p>
-      <button class="btn btn-primary" (click)="showCreateForm = true">
-        Create your first schedule
+    <div class="sheet sheet-pad empty">
+      <p>No standing orders yet.</p>
+      <p class="hint">Set a cadence and the site is re-inspected on its own.</p>
+      <button class="btn btn--primary btn--lg" (click)="showCreateForm = true">
+        File your first order
       </button>
     </div>
   } @else {
-    <div class="schedules-list">
+    <ol class="orders sheet">
       @for (schedule of schedules; track schedule._id) {
-        <div class="schedule-card">
-          <div class="schedule-main">
-            <div class="schedule-url">
-              <a [href]="schedule.url" target="_blank" rel="noopener">{{ schedule.url }}</a>
-              <span class="frequency-badge" [class]="schedule.frequency">
-                {{ getFrequencyLabel(schedule.frequency) }}
-              </span>
-            </div>
-            <div class="schedule-meta">
-              <span>Next run: {{ formatDate(schedule.nextRunAt) }}</span>
+        <li class="order-row">
+          <div class="order-main">
+            <a class="order-url" [href]="schedule.url" target="_blank" rel="noopener">{{
+              schedule.url
+            }}</a>
+            <div class="order-meta">
+              <span class="tag tag--slate">{{ getFrequencyLabel(schedule.frequency) }}</span>
+              <span class="ref order-run">Next {{ formatDate(schedule.nextRunAt) }}</span>
               @if (schedule.lastRunAt) {
-                <span>Last run: {{ formatDate(schedule.lastRunAt) }}</span>
+                <span class="ref order-run">Last {{ formatDate(schedule.lastRunAt) }}</span>
               }
-              <span class="status-badge" [class]="schedule.isActive ? 'active' : 'inactive'">
-                {{ schedule.isActive ? 'Active' : 'Inactive' }}
+              <span class="tag" [class]="schedule.isActive ? 'tag--pass' : 'tag--mid'">
+                {{ schedule.isActive ? 'Active' : 'Paused' }}
               </span>
             </div>
           </div>
 
           @if (editingSchedule?._id === schedule._id) {
-            <div class="edit-form">
-              <form [formGroup]="editForm" (ngSubmit)="saveEdit()">
-                <div class="edit-field">
-                  <label>Frequency</label>
-                  <select formControlName="frequency">
-                    <option value="daily">Daily</option>
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
-                  </select>
-                </div>
-                <div class="edit-field">
-                  <label> <input type="checkbox" formControlName="isActive" /> Active </label>
-                </div>
-                <div class="edit-actions">
-                  <button
-                    type="submit"
-                    class="btn btn-primary"
-                    [disabled]="editForm.invalid || loading"
-                  >
-                    {{ loading ? 'Saving...' : 'Save' }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-secondary"
-                    (click)="cancelEdit()"
-                    [disabled]="loading"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
+            <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="order-edit">
+              <div class="field">
+                <label class="field-label" for="edit-frequency">Cadence</label>
+                <select id="edit-frequency" class="input" formControlName="frequency">
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </div>
+              <label class="checkbox">
+                <input type="checkbox" formControlName="isActive" />
+                Active
+              </label>
+              <div class="order-actions">
+                <button
+                  class="btn btn--sm btn--primary"
+                  type="submit"
+                  [disabled]="editForm.invalid || loading"
+                >
+                  {{ loading ? 'Saving…' : 'Save' }}
+                </button>
+                <button
+                  class="btn btn--sm btn--quiet"
+                  type="button"
+                  (click)="cancelEdit()"
+                  [disabled]="loading"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
           } @else {
-            <div class="schedule-actions">
-              <button class="btn btn-ghost" (click)="startEdit(schedule)">Edit</button>
+            <div class="order-actions">
+              <button class="btn btn--sm btn--quiet" (click)="startEdit(schedule)">Edit</button>
               <button
-                class="btn btn-ghost btn-danger"
+                class="btn btn--sm btn--quiet"
                 (click)="deleteSchedule(schedule._id)"
                 [disabled]="loading"
               >
@@ -130,12 +131,12 @@
               </button>
             </div>
           }
-        </div>
+        </li>
       }
-    </div>
+    </ol>
   }
 
   <div class="logout-link">
-    <button class="btn btn-ghost" (click)="logout()">Logout</button>
+    <button class="btn btn--ghost btn--quiet" (click)="logout()">Log out</button>
   </div>
 </div>

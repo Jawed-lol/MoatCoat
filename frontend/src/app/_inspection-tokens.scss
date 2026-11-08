@@ -1,0 +1,104 @@
+// Moat Coat — design tokens
+// The Medical Inspector's Field Chart: bottle-green board, cream clipped stock,
+// iron-gall ink, oxblood alarm. Three stamp inks, no more.
+
+:root {
+  /* ---- Ground: the board everything is clipped to ---- */
+  --board: #123026;
+  --board-deep: #0c1f19;
+  --board-edge: #1d4536;
+
+  /* ---- Stock: the cream inspection sheet ---- */
+  --stock: #f4f0e6;
+  --stock-shade: #e8e1d1;
+  --stock-raised: #fbf9f3;
+
+  /* ---- Iron-gall ink ---- */
+  --ink: #221f1a;
+  --ink-soft: #4b463c;
+  --ink-faint: #6f6759;
+
+  /* ---- Alarm: the one alarm colour ---- */
+  --alarm: #9a2c22;
+  --alarm-deep: #7a2119;
+  --alarm-on-board: #e07363;
+
+  /* ---- Secondary field ---- */
+  --slate: #3b5964;
+  --slate-deep: #27414b;
+  --slate-on-board: #8fb0ba;
+
+  /* ---- Stamp inks: three, and only three ---- */
+  --stamp-pass: #1d5a45;
+  --stamp-mid: #221f1a;
+  --stamp-fail: #9a2c22;
+
+  /* ---- Chart rules ---- */
+  --rule: #cec7b5;
+  --rule-quiet: #ded7c6;
+  --rule-strong: #221f1a;
+
+  /* ---- Spacing ---- */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+
+  /* ---- Radius: paper is clipped square, controls carry the 12px floor ---- */
+  --radius-sheet: 2px;
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ---- Shadows: ink sitting on board, offset + blur ---- */
+  --shadow-sm: 1px 1px 0 rgb(12 31 25 / 0.06), 3px 3px 8px rgb(12 31 25 / 0.08);
+  --shadow: 2px 2px 0 rgb(12 31 25 / 0.06), 8px 8px 18px rgb(12 31 25 / 0.12);
+  --shadow-lg: 3px 3px 0 rgb(12 31 25 / 0.05), 16px 16px 30px rgb(12 31 25 / 0.16);
+
+  /* ---- Transitions: ink settles, nothing slides ---- */
+  --transition-fast: 120ms cubic-bezier(0.2, 0.6, 0.3, 1);
+  --transition: 200ms cubic-bezier(0.2, 0.6, 0.3, 1);
+
+  /* ---- Typography ---- */
+  --font-display: 'Oswald Variable', 'Arial Narrow', sans-serif;
+  --font-body: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --font-ref: 'JetBrains Mono Variable', ui-monospace, Menlo, Consolas, monospace;
+
+  /* Display voice: condensed industrial grotesque, stretched not decorative */
+  --track-display: 0.08em;
+  --track-ref: 0.02em;
+
+  /* Prose measure 65–75ch */
+  --measure: 72ch;
+}
+
+/* The clipboard: a sheet of stock clipped to the board. */
+@mixin sheet {
+  background: var(--stock);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow);
+}
+
+/* The chart rule that runs the full width of a sheet. */
+@mixin rule-top {
+  border-top: 1px solid var(--rule);
+}
+
+@mixin rule-bottom {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* A stamped band: opaque box, deep ink, uppercase condensed display. */
+@mixin stamp($ink) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  color: $ink;
+  -webkit-text-stroke: 0;
+}

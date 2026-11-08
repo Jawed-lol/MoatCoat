@@ -1,8 +1,9 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../shared/services/api.service.ts';
 import { ScanResult } from '../shared/models/scan-result.ts';
+import { stampClass, statusClass } from '../shared/grade-stamp.ts';
 
 @Component({
   selector: 'app-share',
@@ -15,10 +16,14 @@ export class ShareComponent implements OnInit {
   private api = inject(ApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
   result: ScanResult | null = null;
   loading = true;
   error: string | null = null;
+
+  readonly stampClass = stampClass;
+  readonly statusClass = statusClass;
 
   ngOnInit(): void {
     this.route.params.subscribe((params) => {
@@ -28,6 +33,7 @@ export class ShareComponent implements OnInit {
       } else {
         this.error = 'Invalid share link';
         this.loading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -40,25 +46,14 @@ export class ShareComponent implements OnInit {
       next: (scan: ScanResult) => {
         this.result = { ...scan, isShared: true };
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.error = err.error?.error || 'Failed to load shared scan. Link may have expired.';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
-  }
-
-  getGradeClass(grade: string): string {
-    const firstChar = grade[0];
-    if (firstChar === 'A') return 'grade-a';
-    if (firstChar === 'B') return 'grade-b';
-    if (firstChar === 'C') return 'grade-c';
-    if (firstChar === 'D') return 'grade-d';
-    return 'grade-f';
-  }
-
-  getStatusClass(status: string): string {
-    return `status-${status}`;
   }
 
   formatHeaderName(name: string): string {

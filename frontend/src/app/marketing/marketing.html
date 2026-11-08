@@ -1,82 +1,102 @@
-<header class="hero" id="home">
-  <nav class="nav">
-    <div class="nav-inner">
-      <a class="logo" routerLink="">🐱 Moat Cat</a>
-      <div class="nav-links">
-        <a routerLink="/scan" class="btn btn-primary">Scan Headers</a>
-        <a routerLink="/login">Log in</a>
-      </div>
+<!-- First viewport: a full-bleed inspection sheet. The certification line rides a slim
+     rail across the top; the argument and the scan field take the left third; the
+     clipboard takes the right two thirds — six ruled rows, weight bars drawn to 8pt
+     rules, the grade stamped into the bottom edge of the sheet. -->
+<section class="inspection">
+  <div class="inspection-rail">
+    <div class="container rail-inner">
+      <span class="rail-item">Scored on the server — a grade here cannot be forged</span>
+      <span class="rail-item rail-item--aside"
+        >Synthetic transcript below — illustrative, not a live scan</span
+      >
     </div>
-  </nav>
+  </div>
 
-  <div class="hero-inner">
-    <div class="hero-content">
-      <h1>See your site’s security grade</h1>
-      <p class="hero-sub">
-        Moat Cat scans six security headers and grades your site A+ → F.
-        Backend-scored — results can’t be forged client-side. No account required.
+  <div class="container inspection-grid">
+    <div class="inspection-argument">
+      <h1 class="lede-title">Six headers decide your grade.</h1>
+      <p class="argument">
+        Moat Coat reads six security headers straight off your server, weights them, and stamps one
+        grade band. No account, nothing to install — give it a URL and it inspects.
       </p>
 
-      <form class="scan-form" (ngSubmit)="onScan()">
-        <div class="input-group">
+      <form class="request" (ngSubmit)="onScan()">
+        <div class="field">
+          <label class="field-label" for="site-url">Site to inspect</label>
           <input
+            id="site-url"
+            class="input"
+            [class.input--error]="scanError"
             type="url"
+            name="url"
+            autocomplete="url"
             placeholder="https://your-site.com"
             [(ngModel)]="scanUrl"
-            name="url"
             required
             pattern="https?://.+"
-            class="url-input"
+            aria-describedby="site-url-hint"
           />
-          <button type="submit" class="btn btn-primary btn-lg scan-btn" [disabled]="loading">
-            <span *ngIf="!loading">Scan Headers</span>
-            <span *ngIf="loading">Scanning…</span>
-          </button>
+          <p class="hint" id="site-url-hint">
+            Any public URL. We fetch the response headers and score them — CSP, HSTS,
+            X-Frame-Options and three more.
+          </p>
+          @if (scanError) {
+            <p class="field-error" role="alert">{{ scanError }}</p>
+          }
         </div>
+        <button class="btn btn--primary btn--lg btn--full" type="submit" [disabled]="loading">
+          {{ loading ? 'Inspecting…' : 'Inspect this site' }}
+        </button>
       </form>
     </div>
 
-    <div class="hero-demo">
-      <div class="grade-card">
-        <div class="grade-header">
-          <span class="demo-label">Live demo — synthetic result</span>
-          <span class="demo-url">{{ demo.url }}</span>
+    <figure class="clipboard sheet">
+      <figcaption class="clipboard-caption ref">
+        <span>Transcript · {{ demo.url }}</span>
+        <span>{{ demo.score }}/{{ demo.maxScore }}</span>
+      </figcaption>
+      <ol class="chart">
+        @for (header of demo.headers; track header.name) {
+          <li class="chart-row" [class]="'chart-row--' + statusClass(header.status)">
+            <span class="chart-name">{{ header.name }}</span>
+            <span
+              class="chart-bar"
+              [class]="'weight-bar weight-bar--' + statusClass(header.status)"
+            >
+              <span
+                class="weight-bar__fill"
+                [style.width]="(header.score / header.maxScore) * 100 + '%'"
+              ></span>
+            </span>
+            <span class="chart-score ref">{{ header.score }} / {{ header.maxScore }}</span>
+          </li>
+        }
+      </ol>
+      <div class="band">
+        <div class="band-stamp">
+          <span class="stamp" [class]="stampClass(demo.grade)">
+            <span class="stamp-grade">{{ demo.grade }}</span>
+            <span class="stamp-score">{{ demo.score }}/100</span>
+          </span>
         </div>
-        <div class="grade-main">
-          <div class="grade-badge" [style.border-color]="getGradeColor(demo.score)">
-            <span class="grade-letter">{{ demo.grade }}</span>
-            <span class="grade-score">{{ demo.score }} / {{ demo.maxScore }}</span>
-          </div>
-          <p class="cat-message">{{ demo.catMessage }}</p>
-        </div>
-        <div class="demo-headers">
-          <div
-            *ngFor="let h of demo.headers"
-            class="demo-header-item"
-            [style.border-color]="getStatusColor(h.status)"
-            [class.full]="h.status === 'full'"
-            [class.partial]="h.status === 'partial'"
-            [class.zero]="h.status === 'zero'"
-          >
-            <span class="header-name">{{ h.name }}</span>
-            <span class="badge" [class]="h.status">{{ h.status | titlecase }}</span>
-          </div>
-        </div>
+        <p class="band-note">{{ demo.message }}</p>
       </div>
-    </div>
+    </figure>
   </div>
-</header>
+</section>
 
-<section id="features" class="features">
+<section class="weights">
   <div class="container">
-    <header class="section-header">
-      <h2>What the scan checks</h2>
-      <p>Six headers, weighted. The grade is the sum — nothing hidden.</p>
+    <header class="section-head">
+      <h2>What the inspection covers</h2>
+      <p class="prose">
+        Six headers, weighted 100 points. The grade is the sum of the weights — nothing hidden
+        behind a proprietary score.
+      </p>
     </header>
-    <div class="features-grid">
+    <div class="grid grid-3">
       @for (feature of features; track feature.title) {
-        <article class="feature-card">
-          <div class="feature-icon">{{ feature.icon }}</div>
+        <article class="sheet sheet-pad weight-card">
           <h3>{{ feature.title }}</h3>
           <p>{{ feature.description }}</p>
         </article>
@@ -85,63 +105,31 @@
   </div>
 </section>
 
-<section id="stats" class="stats">
+<section class="numbers">
   <div class="container">
-    <div class="stats-grid">
+    <ul class="figure-strip sheet">
       @for (stat of stats; track stat.label) {
-        <div class="stat-item">
-          <div class="stat-value">{{ stat.value }}</div>
-          <div class="stat-label">{{ stat.label }}</div>
-        </div>
+        <li class="figure">
+          <span class="figure-value">{{ stat.value }}</span>
+          <span class="figure-label">{{ stat.label }}</span>
+        </li>
       }
-    </div>
+    </ul>
   </div>
 </section>
 
-<section id="scan-section" class="scan-cta">
+<section class="closing">
   <div class="container">
-    <div class="cta-card">
-      <h2>Ready to Scan Your Site?</h2>
-      <p>Enter any URL and get instant security header analysis with actionable fixes.</p>
-      <a routerLink="/scan" class="btn btn-primary btn-xl">Start Free Scan</a>
-      <p class="cta-note">No account required • Results in seconds • No data stored</p>
-    </div>
-  </div>
-</section>
-
-<footer class="footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <span class="logo">🐱 Moat Cat</span>
-        <p>Security header scanner for developers who care about web security.</p>
-      </div>
-      <nav class="footer-nav">
-        <div class="footer-section">
-          <h4>Product</h4>
-          <a routerLink="/">Scanner</a>
-          <a routerLink="/history">History</a>
-          <a routerLink="/compare">Compare</a>
-        </div>
-        <div class="footer-section">
-          <h4>Resources</h4>
-          <a routerLink="/login">Login</a>
-          <a routerLink="/register">Register</a>
-          <a href="/api-docs" target="_blank" rel="noopener">API Docs</a>
-        </div>
-        <div class="footer-section">
-          <h4>Security</h4>
-          <a href="#">Privacy Policy</a>
-          <a href="#">Terms of Service</a>
-          <a href="#">Security</a>
-        </div>
-      </nav>
-    </div>
-    <div class="footer-bottom">
-      <p>
-        Built with Angular 18, Express, MongoDB & Chart.js • Open source on
-        <a href="https://github.com/Jawed-lol/MoatCoat" target="_blank" rel="noopener">GitHub</a>
+    <div class="sheet sheet-pad closing-sheet">
+      <h2>Read your own headers now.</h2>
+      <p class="prose">
+        Enter any URL and get the graded transcript with the fix for every header you lose points
+        on.
+      </p>
+      <a class="btn btn--primary btn--lg" routerLink="/scan">Start an inspection</a>
+      <p class="closing-note ref">
+        No account required · Results in seconds · Only the six scored headers are kept
       </p>
     </div>
   </div>
-</footer>
+</section>

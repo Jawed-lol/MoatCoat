@@ -1,9 +1,18 @@
-import { Component, inject, OnInit, AfterViewInit, ViewChild, ElementRef } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnInit,
+  AfterViewInit,
+  ViewChild,
+  ElementRef,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
 import { ApiService } from '../shared/services/api.service';
 import { Chart, registerables } from 'chart.js';
+import { stampClass } from '../shared/grade-stamp.ts';
 
 Chart.register(...registerables);
 
@@ -40,6 +49,9 @@ export class HistoryComponent implements OnInit, AfterViewInit {
   private auth = inject(AuthService);
   private api = inject(ApiService);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+
+  readonly stampClass = stampClass;
 
   @ViewChild('chartCanvas') chartCanvas!: ElementRef<HTMLCanvasElement>;
 
@@ -72,6 +84,7 @@ export class HistoryComponent implements OnInit, AfterViewInit {
         this.totalPages = data.totalPages;
         this.total = data.total;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.error = err.error?.error || 'Failed to load history';
@@ -107,19 +120,19 @@ export class HistoryComponent implements OnInit, AfterViewInit {
     if (!ctx) return;
 
     const gradeBands = [
-      { min: 97, max: 100, color: 'rgba(16, 185, 129, 0.1)', label: 'A+' },
-      { min: 93, max: 96, color: 'rgba(16, 185, 129, 0.1)', label: 'A' },
-      { min: 90, max: 92, color: 'rgba(16, 185, 129, 0.1)', label: 'A-' },
-      { min: 87, max: 89, color: 'rgba(59, 130, 246, 0.1)', label: 'B+' },
-      { min: 83, max: 86, color: 'rgba(59, 130, 246, 0.1)', label: 'B' },
-      { min: 80, max: 82, color: 'rgba(59, 130, 246, 0.1)', label: 'B-' },
-      { min: 77, max: 79, color: 'rgba(245, 158, 11, 0.1)', label: 'C+' },
-      { min: 73, max: 76, color: 'rgba(245, 158, 11, 0.1)', label: 'C' },
-      { min: 70, max: 72, color: 'rgba(245, 158, 11, 0.1)', label: 'C-' },
-      { min: 67, max: 69, color: 'rgba(249, 115, 22, 0.1)', label: 'D+' },
-      { min: 63, max: 66, color: 'rgba(249, 115, 22, 0.1)', label: 'D' },
-      { min: 60, max: 62, color: 'rgba(249, 115, 22, 0.1)', label: 'D-' },
-      { min: 0, max: 59, color: 'rgba(239, 68, 68, 0.1)', label: 'F' },
+      { min: 97, max: 100, color: 'rgba(29, 90, 69, 0.10)', label: 'A+' },
+      { min: 93, max: 96, color: 'rgba(29, 90, 69, 0.10)', label: 'A' },
+      { min: 90, max: 92, color: 'rgba(29, 90, 69, 0.10)', label: 'A-' },
+      { min: 87, max: 89, color: 'rgba(34, 31, 26, 0.06)', label: 'B+' },
+      { min: 83, max: 86, color: 'rgba(34, 31, 26, 0.06)', label: 'B' },
+      { min: 80, max: 82, color: 'rgba(34, 31, 26, 0.06)', label: 'B-' },
+      { min: 77, max: 79, color: 'rgba(34, 31, 26, 0.10)', label: 'C+' },
+      { min: 73, max: 76, color: 'rgba(34, 31, 26, 0.10)', label: 'C' },
+      { min: 70, max: 72, color: 'rgba(34, 31, 26, 0.10)', label: 'C-' },
+      { min: 67, max: 69, color: 'rgba(154, 44, 34, 0.08)', label: 'D+' },
+      { min: 63, max: 66, color: 'rgba(154, 44, 34, 0.08)', label: 'D' },
+      { min: 60, max: 62, color: 'rgba(154, 44, 34, 0.08)', label: 'D-' },
+      { min: 0, max: 59, color: 'rgba(154, 44, 34, 0.14)', label: 'F' },
     ];
 
     const annotations: Record<
@@ -146,13 +159,13 @@ export class HistoryComponent implements OnInit, AfterViewInit {
           {
             label: 'Score',
             data: this.chartData.map((d) => d.score),
-            borderColor: '#4f46e5',
-            backgroundColor: 'rgba(79, 70, 229, 0.1)',
+            borderColor: '#221f1a',
+            backgroundColor: 'rgba(34, 31, 26, 0.08)',
             borderWidth: 2,
             fill: true,
-            tension: 0.3,
-            pointRadius: 4,
-            pointHoverRadius: 6,
+            tension: 0,
+            pointRadius: 3,
+            pointHoverRadius: 5,
           },
         ],
       },
@@ -166,11 +179,11 @@ export class HistoryComponent implements OnInit, AfterViewInit {
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#1a1a2e',
-            titleColor: '#fff',
-            bodyColor: '#fff',
+            backgroundColor: '#221f1a',
+            titleColor: '#f4f0e6',
+            bodyColor: '#f4f0e6',
             padding: 12,
-            cornerRadius: 8,
+            cornerRadius: 2,
             callbacks: {
               label: (context) => `Score: ${context.raw} / 100`,
               afterLabel: (context) => {
@@ -196,13 +209,13 @@ export class HistoryComponent implements OnInit, AfterViewInit {
           y: {
             min: 0,
             max: 100,
-            grid: { color: 'rgba(0,0,0,0.05)' },
+            grid: { color: 'rgba(34,31,26,0.08)' },
             ticks: { stepSize: 10 },
-            title: { display: true, text: 'Score (0-100)', color: '#6b6b8a' },
+            title: { display: true, text: 'Score (0-100)', color: '#6f6759' },
           },
           x: {
             grid: { display: false },
-            ticks: { color: '#6b6b8a' },
+            ticks: { color: '#6f6759' },
           },
         },
       },

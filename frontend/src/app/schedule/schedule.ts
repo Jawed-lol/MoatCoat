@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AuthService } from '../shared/services/auth.service.ts';
@@ -16,6 +16,7 @@ export class ScheduleComponent implements OnInit {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private api = inject(ApiService);
+  private cdr = inject(ChangeDetectorRef);
 
   schedules: ScheduledScan[] = [];
   loading = false;
@@ -45,10 +46,12 @@ export class ScheduleComponent implements OnInit {
       next: (data) => {
         this.schedules = data.schedules;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.error = err.error?.error || 'Failed to load schedules';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -69,10 +72,12 @@ export class ScheduleComponent implements OnInit {
         this.createForm.reset({ url: '', frequency: 'daily' });
         this.showCreateForm = false;
         this.loadSchedules();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.error = err.error?.error || 'Failed to create schedule';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -106,10 +111,12 @@ export class ScheduleComponent implements OnInit {
         this.editingSchedule = null;
         this.editForm.reset({ frequency: 'daily', isActive: true });
         this.loadSchedules();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.error = err.error?.error || 'Failed to update schedule';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -125,10 +132,12 @@ export class ScheduleComponent implements OnInit {
     this.api.deleteSchedule(id).subscribe({
       next: () => {
         this.loadSchedules();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.error = err.error?.error || 'Failed to delete schedule';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }

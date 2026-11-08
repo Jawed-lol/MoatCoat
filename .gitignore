@@ -32,3 +32,6 @@ yarn-error.log*
 
 # Misc
 .pi/
+
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

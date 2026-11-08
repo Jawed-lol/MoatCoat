@@ -1,5 +1,5 @@
 import { fetchHeaders, FetchError } from './fetch.service.js';
-import { scoreHeaders, gradeFromScore, getCatMessage } from './scoring/scoring.js';
+import { scoreHeaders, gradeFromScore, getGradeMessage } from './scoring/scoring.js';
 
 export interface ScanResult {
   url: string;
@@ -17,7 +17,7 @@ export interface ScanResult {
     explanation: string;
     fix: string;
   }>;
-  catMessage: string;
+  gradeMessage: string;
 }
 
 export async function scanUrl(inputUrl: string): Promise<ScanResult> {
@@ -26,9 +26,9 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
     fetchResult = await fetchHeaders(inputUrl);
   } catch (e) {
     if (e instanceof FetchError) {
-      throw new Error(e.message);
+      throw new Error(e.message, { cause: e });
     }
-    throw new Error('Failed to fetch headers');
+    throw new Error('Failed to fetch headers', { cause: e });
   }
 
   const headerMap = fetchResult.headers;
@@ -43,6 +43,6 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
     score: scoringResult.totalScore,
     maxScore: scoringResult.maxScore,
     headers: scoringResult.headers,
-    catMessage: getCatMessage(grade),
+    gradeMessage: getGradeMessage(grade),
   };
 }

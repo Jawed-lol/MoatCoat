@@ -1,7 +1,6 @@
 import {
   HeaderEvaluation,
   ScoreResult,
-  ScoringBreakdown,
   HeaderResult,
   WEIGHTS,
   SCORE_THRESHOLDS,
@@ -10,14 +9,12 @@ import {
   RP_CONSTANTS,
   PP_CONSTANTS,
   GRADE_BOUNDARIES,
-  CAT_MESSAGES,
+  GRADE_MESSAGES,
 } from './constants.js';
 
 // Helper: case-insensitive header lookup
 function getHeader(headers: Record<string, string>, name: string): string {
-  const lower = Object.fromEntries(
-    Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])
-  );
+  const lower = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
   return lower[name.toLowerCase()] || '';
 }
 
@@ -27,7 +24,8 @@ function evaluateCSP(value: string): HeaderEvaluation {
       status: 'zero',
       score: SCORE_THRESHOLDS.CSP_ZERO,
       maxScore: WEIGHTS['Content-Security-Policy'],
-      explanation: 'Content-Security-Policy header is missing. This leaves your site vulnerable to XSS attacks.',
+      explanation:
+        'Content-Security-Policy header is missing. This leaves your site vulnerable to XSS attacks.',
       fix: "Add a CSP header with script-src 'self' and object-src 'none' at minimum.",
     };
   }
@@ -72,7 +70,7 @@ function evaluateHSTS(value: string): HeaderEvaluation {
       status: 'zero',
       score: SCORE_THRESHOLDS.HSTS_ZERO,
       maxScore: WEIGHTS['Strict-Transport-Security'],
-      explanation: 'Strict-Transport-Security header is missing. Browsers won\'t enforce HTTPS.',
+      explanation: "Strict-Transport-Security header is missing. Browsers won't enforce HTTPS.",
       fix: 'Add HSTS with max-age=31536000 (1 year), includeSubDomains, and preload.',
     };
   }
@@ -117,8 +115,9 @@ function evaluateXFrameOptions(value: string): HeaderEvaluation {
       status: 'zero',
       score: SCORE_THRESHOLDS.XFO_ZERO,
       maxScore: WEIGHTS['X-Frame-Options'],
-      explanation: 'X-Frame-Options header is missing. Your site can be embedded in iframes (clickjacking risk).',
-      fix: "Add X-Frame-Options: DENY (or SAMEORIGIN if you need self-framing).",
+      explanation:
+        'X-Frame-Options header is missing. Your site can be embedded in iframes (clickjacking risk).',
+      fix: 'Add X-Frame-Options: DENY (or SAMEORIGIN if you need self-framing).',
     };
   }
 
@@ -234,7 +233,8 @@ function evaluatePermissionsPolicy(value: string): HeaderEvaluation {
       status: 'zero',
       score: SCORE_THRESHOLDS.PP_ZERO,
       maxScore: WEIGHTS['Permissions-Policy'],
-      explanation: 'Permissions-Policy header is missing. Browser features (camera, mic, location) are unrestricted.',
+      explanation:
+        'Permissions-Policy header is missing. Browser features (camera, mic, location) are unrestricted.',
       fix: 'Add Permissions-Policy restricting sensitive features: camera=(), microphone=(), geolocation=()',
     };
   }
@@ -335,6 +335,6 @@ export function gradeFromScore(score: number): string {
   return 'F';
 }
 
-export function getCatMessage(grade: string): string {
-  return CAT_MESSAGES[grade] || CAT_MESSAGES['F'];
+export function getGradeMessage(grade: string): string {
+  return GRADE_MESSAGES[grade] || GRADE_MESSAGES['F'];
 }

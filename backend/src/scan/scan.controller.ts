@@ -32,7 +32,7 @@ export async function scanController(req: AuthRequest, res: Response): Promise<v
           score: result.score,
           maxScore: result.maxScore,
           headers: result.headers,
-          catMessage: result.catMessage,
+          gradeMessage: result.gradeMessage,
         });
         historyId = history._id?.toString() ?? '';
       } catch (e) {
@@ -69,7 +69,11 @@ export async function scanController(req: AuthRequest, res: Response): Promise<v
     } else if (message.includes('timeout') || message.includes('Timeout')) {
       status = 502;
       message = getErrorMessage(message);
-    } else if (message.includes('fetch') || message.includes('DNS') || message.includes('network')) {
+    } else if (
+      message.includes('fetch') ||
+      message.includes('DNS') ||
+      message.includes('network')
+    ) {
       status = 502;
       message = getErrorMessage(message);
     } else {

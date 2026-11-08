@@ -20,7 +20,7 @@ export interface ScanHistory {
   score: number;
   maxScore: number;
   headers: HeaderResult[];
-  catMessage: string;
+  gradeMessage: string;
   isPublic: boolean;
   shareToken?: string;
   scheduledScanId?: ObjectId;

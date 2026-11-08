@@ -1,55 +1,82 @@
-<div class="scan-form-container">
-  <header class="hero">
-    <h1>🐱 Moat Cat</h1>
-    <p class="tagline">Security Header Scanner</p>
+<!-- The inspection request: one sheet, one field, the reference list ruled beside it. -->
+<div class="container scan-page">
+  <header class="scan-head">
+    <a class="scan-back ref" routerLink="/">&larr; Back</a>
+    <h1>Inspection request</h1>
+    <p class="scan-sub">
+      Name the site. Moat Coat fetches its response headers and scores the six that carry a weight.
+    </p>
   </header>
 
-  <main class="card">
-    <form [formGroup]="scanForm" (ngSubmit)="onSubmit()" class="scan-form">
-      <div class="form-group">
-        <label for="url">Enter a website URL</label>
-        <div class="input-wrapper">
-          <input
-            id="url"
-            type="url"
-            formControlName="url"
-            placeholder="https://example.com"
-            [class.error]="scanForm.get('url')?.invalid && scanForm.get('url')?.touched"
-          />
-          <span class="icon">🔍</span>
-        </div>
+  <div class="scan-body grid-chart">
+    <form [formGroup]="scanForm" (ngSubmit)="onSubmit()" class="sheet sheet-pad request-sheet">
+      <div class="field">
+        <label class="field-label" for="url">Site to inspect</label>
+        <input
+          id="url"
+          class="input"
+          [class.input--error]="scanForm.get('url')?.invalid && scanForm.get('url')?.touched"
+          type="url"
+          formControlName="url"
+          placeholder="https://example.com"
+        />
         @if (scanForm.get('url')?.invalid && scanForm.get('url')?.touched) {
-          <span class="error-message">Please enter a valid URL (http:// or https://)</span>
+          <span class="field-error">Enter an http:// or https:// address</span>
+        } @else {
+          <span class="hint">A public URL. No account needed to inspect.</span>
         }
       </div>
 
-      <button type="submit" class="btn btn-primary" [disabled]="scanForm.invalid || loading">
-        @if (loading) {
-          <span class="spinner"></span> Scanning...
-        } @else {
-          Scan Headers
-        }
+      <button
+        class="btn btn--primary btn--lg btn--full"
+        type="submit"
+        [disabled]="scanForm.invalid || loading"
+      >
+        {{ loading ? 'Inspecting…' : 'Inspect this site' }}
       </button>
 
       @if (error) {
-        <div class="alert error">{{ error }}</div>
+        <p class="alert ref">{{ error }}</p>
       }
     </form>
 
-    <div class="info">
-      <p>Moat Cat checks 6 security headers and grades your site A+ to F.</p>
-      <ul>
-        <li>HSTS (Strict-Transport-Security)</li>
-        <li>CSP (Content-Security-Policy)</li>
-        <li>X-Frame-Options</li>
-        <li>X-Content-Type-Options</li>
-        <li>Referrer-Policy</li>
-        <li>Permissions-Policy</li>
-      </ul>
-    </div>
-  </main>
-
-  <footer class="footer">
-    <p>Open source • <a href="https://github.com/Jawed-lol/MoatCoat" target="_blank">GitHub</a></p>
-  </footer>
+    <aside class="sheet sheet-pad reference-sheet">
+      <h2 class="sheet-heading">The six weighted headers</h2>
+      <ol class="reference-list">
+        <li class="reference-row">
+          <span class="reference-name">Content-Security-Policy</span>
+          <span class="reference-pass">script-src &#39;self&#39;, object-src &#39;none&#39;</span>
+          <span class="ref reference-weight">30</span>
+        </li>
+        <li class="reference-row">
+          <span class="reference-name">Strict-Transport-Security</span>
+          <span class="reference-pass">max-age 1 year, includeSubDomains, preload</span>
+          <span class="ref reference-weight">25</span>
+        </li>
+        <li class="reference-row">
+          <span class="reference-name">X-Frame-Options</span>
+          <span class="reference-pass">DENY or SAMEORIGIN</span>
+          <span class="ref reference-weight">15</span>
+        </li>
+        <li class="reference-row">
+          <span class="reference-name">X-Content-Type-Options</span>
+          <span class="reference-pass">nosniff</span>
+          <span class="ref reference-weight">10</span>
+        </li>
+        <li class="reference-row">
+          <span class="reference-name">Referrer-Policy</span>
+          <span class="reference-pass">strict-origin-when-cross-origin</span>
+          <span class="ref reference-weight">10</span>
+        </li>
+        <li class="reference-row">
+          <span class="reference-name">Permissions-Policy</span>
+          <span class="reference-pass">camera, microphone and geolocation restricted</span>
+          <span class="ref reference-weight">10</span>
+        </li>
+      </ol>
+      <p class="hint reference-note">
+        100 points in total. Each row above shows the pass condition and the weight it carries.
+      </p>
+    </aside>
+  </div>
 </div>

@@ -43,7 +43,10 @@ export async function historyChartController(req: AuthRequest, res: Response): P
       return;
     }
 
-    const chartData = await getScanHistoryByUrl(req.user?.userId ?? '', decodeURIComponent(decodedUrl));
+    const chartData = await getScanHistoryByUrl(
+      req.user?.userId ?? '',
+      decodeURIComponent(decodedUrl)
+    );
     res.json(chartData);
   } catch {
     res.status(500).json({ error: 'Failed to fetch chart data' });

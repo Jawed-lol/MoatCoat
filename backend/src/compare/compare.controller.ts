@@ -169,7 +169,7 @@ export async function publicShareController(req: AuthRequest, res: Response): Pr
       score: scan.score,
       maxScore: scan.maxScore,
       headers: scan.headers,
-      catMessage: scan.catMessage,
+      gradeMessage: scan.gradeMessage,
       isShared: true,
     });
   } catch {

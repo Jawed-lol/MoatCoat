@@ -66,7 +66,10 @@ export async function updateScheduleController(req: AuthRequest, res: Response):
       return;
     }
     const { frequency, isActive } = req.body;
-    const schedule = await updateSchedule(req.user?.userId ?? '', scheduleId, { frequency, isActive });
+    const schedule = await updateSchedule(req.user?.userId ?? '', scheduleId, {
+      frequency,
+      isActive,
+    });
     if (!schedule) {
       res.status(404).json({ error: 'Schedule not found' });
       return;

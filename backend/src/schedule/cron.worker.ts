@@ -31,8 +31,10 @@ async function runCron(): Promise<void> {
     await connectDB();
     logger.info('Connected to MongoDB');
   } catch (err) {
-    logger.error('Failed to connect to MongoDB', { error: err });
-    process.exit(1);
+    // shortcut: no DB means no schedulable scans; log it and keep serving
+    // the rest of the API instead of taking the whole process down.
+    logger.warn('Cron worker idle: no MongoDB', { error: (err as Error).message });
+    return;
   }
 
   setInterval(async () => {
@@ -54,11 +56,13 @@ async function runCron(): Promise<void> {
         if (shuttingDown) break;
 
         // Atomically claim the schedule to prevent duplicate runs
-        const claimed = await getDB().collection('scheduled_scans').findOneAndUpdate(
-          { _id: schedule._id, nextRunAt: { $lte: new Date() }, isActive: true },
-          { $set: { nextRunAt: calculateNextRun(new Date(), schedule.frequency) } },
-          { returnDocument: 'after' }
-        );
+        const claimed = await getDB()
+          .collection('scheduled_scans')
+          .findOneAndUpdate(
+            { _id: schedule._id, nextRunAt: { $lte: new Date() }, isActive: true },
+            { $set: { nextRunAt: calculateNextRun(new Date(), schedule.frequency) } },
+            { returnDocument: 'after' }
+          );
 
         if (!claimed) {
           logger.info(`Schedule ${schedule._id} already claimed by another worker`);
@@ -76,13 +80,15 @@ async function runCron(): Promise<void> {
             score: result.score,
             maxScore: result.maxScore,
             headers: result.headers,
-            catMessage: result.catMessage,
+            gradeMessage: result.gradeMessage,
             scheduledScanId: schedule._id,
           });
 
           await updateScheduleAfterRun(schedule._id!);
 
-          logger.info(`Completed scheduled scan for ${schedule.url} (grade: ${result.grade}, score: ${result.score})`);
+          logger.info(
+            `Completed scheduled scan for ${schedule.url} (grade: ${result.grade}, score: ${result.score})`
+          );
         } catch (err) {
           logger.error(`Error running scheduled scan ${schedule._id}`, { error: err });
         }

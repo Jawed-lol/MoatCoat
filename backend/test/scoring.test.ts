@@ -19,7 +19,7 @@ describe("scoring constants", () => {
     expect(GRADE_BOUNDARIES["F"]).toEqual({ min: 0, max: 59 });
   });
 
-  it("has cat messages for each grade band", () => {
+  it("has grade messages for each grade band", () => {
     expect(GRADE_MESSAGES["A+"]).toBeDefined();
     expect(GRADE_MESSAGES["F"]).toBeDefined();
   });

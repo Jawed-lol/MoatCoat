@@ -46,10 +46,15 @@ the six scored headers, never full responses or credentials.
 - Work is tracked in GitHub Issues at `Jawed-lol/MoatCoat`; the triage vocabulary is
   `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`.
 - Domain vocabulary and architecture decisions are single-context: root
-  `GLOSSARY.md` plus `docs/adr/`, per `docs/agents/domain.md`. The live scoring
-  rules — weights, thresholds, grade boundaries, and grade-band messages — are
-  versioned in `backend/src/scan/scoring/constants.ts` and are the single source of
-  truth for every score the product shows.
+  `GLOSSARY.md` plus `docs/adr/`, per `docs/agents/domain.md`. As of the design
+  rebuild (commit `4fabf77`) neither exists: `PRODUCT.md` is the product truth
+  and `DESIGN.md` the design contract, and the old glossary plus ADR 0001–0004
+  were deleted rather than corrected — the deleted ADR 0004 was the recorded
+  decision behind the scoring constants. Add `GLOSSARY.md` and `docs/adr/` back
+  when a term or decision actually needs fixing in stone.
+  The live scoring rules — weights, thresholds, grade boundaries, and grade-band
+  messages — are versioned in `backend/src/scan/scoring/constants.ts` and are the
+  single source of truth for every score the product shows.
 - API documentation is served by the backend at `/api-docs` (Swagger UI).
 
 ## Capabilities and Constraints

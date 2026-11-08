@@ -37,4 +37,5 @@ export interface PaginatedScans {
 export interface ChartDataPoint {
   date: string;
   score: number;
+  grade: string;
 }

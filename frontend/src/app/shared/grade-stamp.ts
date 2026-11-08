@@ -9,3 +9,8 @@ export function statusClass(status: string): string {
   if (status === 'full') return 'pass';
   return status === 'partial' ? 'mid' : 'fail';
 }
+
+/** A header name as a title: `strict-transport-security` → `Strict Transport Security`. */
+export function formatHeaderName(name: string): string {
+  return name.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}

@@ -61,8 +61,11 @@ export class MarketingComponent {
   scanError = '';
 
   // Synthetic demo data for the grade preview — illustrative, labeled as such.
-  // The rows must sum to `score`: a visitor checks this arithmetic, and the
-  // grade band is read from GRADE_BOUNDARIES, not asserted.
+  // The rows must sum to `score`: a visitor checks this arithmetic. The grade and
+  // message below are literals typed from GRADE_BOUNDARIES / GRADE_MESSAGES
+  // (backend/src/scan/scoring/constants.ts) — there is no shared band list to
+  // import, so this copy is checked by hand and will drift. Nothing here is
+  // computed by the client.
   demo = {
     url: 'https://example.com',
     grade: 'B+',

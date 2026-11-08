@@ -208,7 +208,8 @@
 }
 
 .figure-value {
-  /* A number is never set in the display voice (DESIGN.md:210). */
+  /* Any figure that compares against another figure is set in the mono face, never
+     the display voice (DESIGN.md:144, The Numbers Are Reference Rule). */
   font-family: var(--font-ref);
   font-variant-numeric: tabular-nums;
   font-weight: 600;

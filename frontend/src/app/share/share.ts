@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../shared/services/api.service.ts';
 import { ScanResult } from '../shared/models/scan-result.ts';
-import { stampClass, statusClass } from '../shared/grade-stamp.ts';
+import { formatHeaderName, stampClass, statusClass } from '../shared/grade-stamp.ts';
 
 @Component({
   selector: 'app-share',
@@ -24,6 +24,7 @@ export class ShareComponent implements OnInit {
 
   readonly stampClass = stampClass;
   readonly statusClass = statusClass;
+  readonly formatHeaderName = formatHeaderName;
 
   ngOnInit(): void {
     this.route.params.subscribe((params) => {
@@ -54,10 +55,6 @@ export class ShareComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
-  }
-
-  formatHeaderName(name: string): string {
-    return name.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
   goBack(): void {

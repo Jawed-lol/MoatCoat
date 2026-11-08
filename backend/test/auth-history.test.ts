@@ -5,8 +5,10 @@ import { setTestDB } from "../src/db/mongo.js";
 
 let mongod: MongoMemoryServer;
 let client: MongoClient;
-let authService: any;
-let historyService: any;
+// Services read env at module load, so they are imported inside beforeAll once
+// the env is set. The type query keeps that deferred import without `any`.
+let authService: typeof import("../src/auth/auth.service.js");
+let historyService: typeof import("../src/history/history.service.js");
 
 beforeAll(async () => {
   mongod = await MongoMemoryServer.create();
@@ -142,6 +144,26 @@ describe("History Service", () => {
     const page3 = await historyService.getScanHistory(userId, 3, 10);
     expect(page3.scans.length).toBe(5);
     expect(page3.page).toBe(3);
+  });
+
+  it("returns the server grade on chart data points", async () => {
+    // The history chart renders the grade from the API. If the client has to
+    // derive the band, grade boundaries stop being single-source.
+    const userId = "507f1f77bcf86cd799439014";
+    const url = "https://chart.example.com";
+
+    await historyService.saveScan(userId, {
+      url,
+      grade: "C+",
+      score: 78,
+      maxScore: 100,
+      headers: [],
+      gradeMessage: "Patch these.",
+    });
+
+    const chart = await historyService.getScanHistoryByUrl(userId, url);
+    expect(chart.length).toBe(1);
+    expect(chart[0].grade).toBe("C+");
   });
 
   it("returns empty history for new user", async () => {

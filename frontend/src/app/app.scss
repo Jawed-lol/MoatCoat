@@ -93,7 +93,9 @@ main {
 }
 
 .masthead-link.is-current {
-  border-bottom-color: var(--alarm-deep);
+  /* The current route is marked by a rule in ink, never alarm (DESIGN.md:199, :126).
+     The alarm is reserved for a missing header or a wrong field. */
+  border-bottom-color: var(--ink);
 }
 
 .masthead-nav .btn--primary {

@@ -93,12 +93,13 @@ export async function getScanHistoryByUrl(userId: string, url: string): Promise<
   const items = await scans
     .find({ userId: new ObjectId(userId), url })
     .sort({ scannedAt: 1 })
-    .project({ scannedAt: 1, score: 1, _id: 0 })
+    .project({ scannedAt: 1, score: 1, grade: 1, _id: 0 })
     .toArray();
 
   return items.map((item) => ({
     date: item.scannedAt.toISOString(),
     score: item.score,
+    grade: item.grade,
   }));
 }
 

@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service.ts';
 import { ApiService } from '../shared/services/api.service.ts';
 import { CompareResult } from '../shared/models/scan-result.ts';
-import { stampClass, statusClass } from '../shared/grade-stamp.ts';
+import { formatHeaderName, stampClass, statusClass } from '../shared/grade-stamp.ts';
 
 @Component({
   selector: 'app-compare',
@@ -24,6 +24,7 @@ export class CompareComponent implements OnInit {
 
   readonly stampClass = stampClass;
   readonly statusClass = statusClass;
+  readonly formatHeaderName = formatHeaderName;
 
   compareForm = this.fb.nonNullable.group({
     scanId1: ['', Validators.required],
@@ -71,30 +72,6 @@ export class CompareComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
-  }
-
-  getGradeClass(grade: string): string {
-    const firstChar = grade[0];
-    if (firstChar === 'A') return 'grade-a';
-    if (firstChar === 'B') return 'grade-b';
-    if (firstChar === 'C') return 'grade-c';
-    if (firstChar === 'D') return 'grade-d';
-    return 'grade-f';
-  }
-
-  getStatusClass(status: string): string {
-    return `status-${status}`;
-  }
-
-  formatHeaderName(name: string): string {
-    return name.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  }
-
-  getDeltaClass(delta: number | string): string {
-    const num = typeof delta === 'string' ? parseInt(delta, 10) : delta;
-    if (num > 0) return 'delta-positive';
-    if (num < 0) return 'delta-negative';
-    return 'delta-neutral';
   }
 
   goBack(): void {

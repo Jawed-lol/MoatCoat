@@ -1,4 +1,4 @@
-# Moat Cat — Frontend
+# Moat Coat — Frontend
 
 Angular 22 frontend for [Moat Coat](https://github.com/Jawed-lol/MoatCoat), a security header scanner that grades websites A+ → F.
 

@@ -5,7 +5,7 @@ import { AuthService } from '../shared/services/auth.service.ts';
 import { ApiService } from '../shared/services/api.service.ts';
 import { ScanService } from '../shared/services/scan.service.ts';
 import { ScanResult } from '../shared/models/scan-result.ts';
-import { stampClass, statusClass } from '../shared/grade-stamp.ts';
+import { formatHeaderName, stampClass, statusClass } from '../shared/grade-stamp.ts';
 
 @Component({
   selector: 'app-report-card',
@@ -24,6 +24,7 @@ export class ReportCardComponent implements OnInit {
 
   readonly stampClass = stampClass;
   readonly statusClass = statusClass;
+  readonly formatHeaderName = formatHeaderName;
 
   result: ScanResult | null = null;
   loading = false;
@@ -100,10 +101,6 @@ export class ReportCardComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
-  }
-
-  formatHeaderName(name: string): string {
-    return name.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
   goBack(): void {

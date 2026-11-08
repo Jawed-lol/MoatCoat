@@ -36,6 +36,7 @@ interface PaginatedHistory {
 interface ChartDataPoint {
   date: string;
   score: number;
+  grade: string;
 }
 
 @Component({
@@ -119,36 +120,6 @@ export class HistoryComponent implements OnInit, AfterViewInit {
     const ctx = this.chartCanvas.nativeElement.getContext('2d');
     if (!ctx) return;
 
-    const gradeBands = [
-      { min: 97, max: 100, color: 'rgba(29, 90, 69, 0.10)', label: 'A+' },
-      { min: 93, max: 96, color: 'rgba(29, 90, 69, 0.10)', label: 'A' },
-      { min: 90, max: 92, color: 'rgba(29, 90, 69, 0.10)', label: 'A-' },
-      { min: 87, max: 89, color: 'rgba(34, 31, 26, 0.06)', label: 'B+' },
-      { min: 83, max: 86, color: 'rgba(34, 31, 26, 0.06)', label: 'B' },
-      { min: 80, max: 82, color: 'rgba(34, 31, 26, 0.06)', label: 'B-' },
-      { min: 77, max: 79, color: 'rgba(34, 31, 26, 0.10)', label: 'C+' },
-      { min: 73, max: 76, color: 'rgba(34, 31, 26, 0.10)', label: 'C' },
-      { min: 70, max: 72, color: 'rgba(34, 31, 26, 0.10)', label: 'C-' },
-      { min: 67, max: 69, color: 'rgba(154, 44, 34, 0.08)', label: 'D+' },
-      { min: 63, max: 66, color: 'rgba(154, 44, 34, 0.08)', label: 'D' },
-      { min: 60, max: 62, color: 'rgba(154, 44, 34, 0.08)', label: 'D-' },
-      { min: 0, max: 59, color: 'rgba(154, 44, 34, 0.14)', label: 'F' },
-    ];
-
-    const annotations: Record<
-      string,
-      { type: string; yMin: number; yMax: number; backgroundColor: string; borderWidth: number }
-    > = {};
-    gradeBands.forEach((band, i) => {
-      annotations[`gradeBand${i}`] = {
-        type: 'box',
-        yMin: band.min,
-        yMax: band.max,
-        backgroundColor: band.color,
-        borderWidth: 0,
-      };
-    });
-
     this.chart = new Chart(ctx, {
       type: 'line',
       data: {
@@ -186,21 +157,11 @@ export class HistoryComponent implements OnInit, AfterViewInit {
             cornerRadius: 2,
             callbacks: {
               label: (context) => `Score: ${context.raw} / 100`,
+              // The grade comes from the server per point; the client never
+              // derives a band, or constants.ts stops being the single source.
               afterLabel: (context) => {
-                const score = context.raw as number;
-                if (score >= 97) return 'Grade: A+';
-                if (score >= 93) return 'Grade: A';
-                if (score >= 90) return 'Grade: A-';
-                if (score >= 87) return 'Grade: B+';
-                if (score >= 83) return 'Grade: B';
-                if (score >= 80) return 'Grade: B-';
-                if (score >= 77) return 'Grade: C+';
-                if (score >= 73) return 'Grade: C';
-                if (score >= 70) return 'Grade: C-';
-                if (score >= 67) return 'Grade: D+';
-                if (score >= 63) return 'Grade: D';
-                if (score >= 60) return 'Grade: D-';
-                return 'Grade: F';
+                const point = this.chartData[context.dataIndex];
+                return point?.grade ? `Grade: ${point.grade}` : '';
               },
             },
           },
@@ -229,15 +190,6 @@ export class HistoryComponent implements OnInit, AfterViewInit {
       this.chart.destroy();
       this.chart = null;
     }
-  }
-
-  getGradeClass(grade: string): string {
-    const firstChar = grade[0];
-    if (firstChar === 'A') return 'grade-a';
-    if (firstChar === 'B') return 'grade-b';
-    if (firstChar === 'C') return 'grade-c';
-    if (firstChar === 'D') return 'grade-d';
-    return 'grade-f';
   }
 
   formatDate(dateStr: string): string {

@@ -64,8 +64,8 @@ export class ApiService {
     return this.http.get<ScanResult>(`/api/history/${id}`, { headers: this.getHeaders() });
   }
 
-  getChartData(url: string): Observable<Array<{ date: string; score: number }>> {
-    return this.http.get<Array<{ date: string; score: number }>>(
+  getChartData(url: string): Observable<Array<{ date: string; score: number; grade: string }>> {
+    return this.http.get<Array<{ date: string; score: number; grade: string }>>(
       `/api/history/chart/${encodeURIComponent(url)}`,
       { headers: this.getHeaders() },
     );

@@ -37,6 +37,8 @@
   --rule: #cec7b5;
   --rule-quiet: #ded7c6;
   --rule-strong: #221f1a;
+  /* A slate underline on the board: half-opacity so it sits under ink. */
+  --rule-on-board-underline: rgb(143 176 186 / 0.5);
 
   /* ---- Spacing ---- */
   --space-xs: 0.25rem;

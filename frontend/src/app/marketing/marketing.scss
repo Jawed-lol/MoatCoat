@@ -60,7 +60,7 @@
 .argument {
   color: var(--stock);
   opacity: 0.82;
-  font-size: 1.0625rem;
+  font-size: 1rem;
 }
 
 /* The scan field is the working action of this page. */
@@ -87,6 +87,8 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
+  /* The transcript on the marketing hero is the focal sheet (DESIGN.md:158). */
+  box-shadow: var(--shadow-lg);
 }
 
 .clipboard-caption {
@@ -114,7 +116,8 @@
   gap: var(--space-md);
   align-items: center;
   padding: var(--space-md) 0;
-  border-bottom: 1px solid var(--rule);
+  /* A strong rule divides data rows (DESIGN.md:183). */
+  border-bottom: 1px solid var(--rule-strong);
 }
 
 .chart-row:last-child {
@@ -127,7 +130,7 @@
   font-weight: 600;
   letter-spacing: var(--track-display);
   text-transform: uppercase;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--ink);
 }
 
@@ -177,7 +180,7 @@
 
 .weight-card h3 {
   margin-bottom: var(--space-sm);
-  font-size: 1.0625rem;
+  font-size: 1rem;
 }
 
 .weight-card p {
@@ -219,7 +222,7 @@
 }
 
 .figure-label {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--ink-faint);
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "Moat Cat backend - Security header scanner API",
+  "description": "Moat Coat backend - Security header scanner API",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {

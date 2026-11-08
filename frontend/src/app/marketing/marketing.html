@@ -57,7 +57,7 @@
       </figcaption>
       <ol class="chart">
         @for (header of demo.headers; track header.name) {
-          <li class="chart-row" [class]="'chart-row--' + statusClass(header.status)">
+          <li class="chart-row">
             <span class="chart-name">{{ header.name }}</span>
             <span
               class="chart-bar"

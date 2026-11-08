@@ -280,7 +280,8 @@ p {
   align-items: center;
   justify-content: center;
   gap: var(--space-sm);
-  padding: var(--space-md) var(--space-xl);
+  /* 8px vertical, 16px horizontal (DESIGN.md:172). */
+  padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
   font-family: var(--font-display);
   font-weight: 600;

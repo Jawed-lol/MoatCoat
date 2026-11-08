@@ -33,5 +33,11 @@ yarn-error.log*
 # Misc
 .pi/
 
+# Tooling state — never source
+.scratch/
+.claude/
+.impeccable/
+frontend/.impeccable/
+
 # Playwright CLI output (may contain credentials)
 .playwright-cli/

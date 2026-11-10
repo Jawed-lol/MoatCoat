@@ -26,6 +26,7 @@ import {
   deleteScheduleController,
 } from './schedule/schedule.controller.js';
 import { setupSwagger } from './swagger.js';
+import { mountSpa } from './spa.js';
 import { logger } from './utils/logger.js';
 
 // Start the scheduled-scan worker so `CRON_INTERVAL_MS` schedules actually fire.
@@ -89,21 +90,31 @@ app.delete('/api/schedules/:id', authMiddleware, deleteScheduleController);
 // Setup Swagger UI
 setupSwagger(app);
 
+// Serve the built Angular SPA from the same origin when WEB_ROOT is set (the
+// container). The frontend calls `/api/...` relatively, so one process can
+// host both. Unset leaves the API-only dev behaviour untouched.
+const webRoot = process.env.WEB_ROOT;
+if (webRoot) {
+  mountSpa(app, webRoot);
+}
+
 // Connect to DB and start server
-// shortcut: listen waits on Mongo, so the API is down without a database
-// even though scan/auth-less routes don't need one; start the listener
-// unconditionally when Mongo is unreachable.
-const dbReady = connectDB()
+// The listener starts immediately and never waits on Mongo: with a late or
+// missing DB, /health answers 503 until db/mongo.ts's background reconnect
+// lands (compose start order, a db restart, a slow first boot).
+void connectDB()
   .then(() => true)
-  .catch(() => false);
-dbReady.then((ok) => {
-  if (!ok) {
-    logger.warn('Starting without MongoDB: DB-backed routes (auth, history, schedules) will fail');
-  }
-  app.listen(PORT, () => {
-    logger.info(`Moat Coat backend running on http://localhost:${PORT}`);
-    logger.info(`Swagger UI available at http://localhost:${PORT}/api-docs`);
+  .catch(() => false)
+  .then((ok) => {
+    if (!ok) {
+      logger.warn(
+        'Starting without MongoDB: DB-backed routes (auth, history, schedules) will fail until it connects'
+      );
+    }
   });
+app.listen(PORT, () => {
+  logger.info(`Moat Coat backend running on http://localhost:${PORT}`);
+  logger.info(`Swagger UI available at http://localhost:${PORT}/api-docs`);
 });
 
 export { app };

@@ -66,7 +66,7 @@ the six scored headers, never full responses or credentials.
 - Optional account unlocks history (per-user scans with only the six scored headers
   stored), share links (token-based, revocable), scheduled rescans, and side-by-side
   comparison of two scans.
-- Rate limit: 10 requests/minute per IP in production, with `X-RateLimit-*` headers
+- Rate limit: 100 requests/minute per IP in production, with `X-RateLimit-*` headers
   and a Redis-primary / in-memory-fallback counter.
 - The client is a display and an input. It never computes a score and never decides
   whether a URL is safe to fetch.

@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 
-const MAX_REQUESTS = process.env.NODE_ENV === 'test' ? 1000 : 10;
+const MAX_REQUESTS = process.env.NODE_ENV === 'test' ? 1000 : 100;
 
 function getClientIP(req: Request): string {
   return req.ip || req.socket.remoteAddress || 'unknown';

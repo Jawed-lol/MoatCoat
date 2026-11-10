@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import type { Redis } from 'ioredis';
 
 const MAX_REQUESTS = process.env.NODE_ENV === 'test' ? 1000 : 100;
 
@@ -6,15 +7,15 @@ function getClientIP(req: Request): string {
   return req.ip || req.socket.remoteAddress || 'unknown';
 }
 
-let redis: any = null;
+let redis: Redis | null = null;
 
-async function getRedis(): Promise<any> {
+async function getRedis(): Promise<Redis | null> {
   if (redis) return redis;
   const url = process.env.REDIS_URL;
   if (!url) return null;
   try {
-    const { default: Redis } = await import('ioredis');
-    redis = new (Redis as any)(process.env.REDIS_URL!, {
+    const { Redis: RedisCtor } = await import('ioredis');
+    redis = new RedisCtor(url, {
       maxRetriesPerRequest: 1,
       retryStrategy: () => null,
     });

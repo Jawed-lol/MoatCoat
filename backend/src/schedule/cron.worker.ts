@@ -69,6 +69,8 @@ async function runCron(): Promise<void> {
           continue;
         }
 
+        if (!schedule._id) continue;
+
         try {
           logger.info(`Running scheduled scan for ${schedule.url} (schedule: ${schedule._id})`);
 
@@ -84,7 +86,7 @@ async function runCron(): Promise<void> {
             scheduledScanId: schedule._id,
           });
 
-          await updateScheduleAfterRun(schedule._id!);
+          await updateScheduleAfterRun(schedule._id);
 
           logger.info(
             `Completed scheduled scan for ${schedule.url} (grade: ${result.grade}, score: ${result.score})`

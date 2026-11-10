@@ -27,9 +27,15 @@ function stopReconnect(): void {
 async function attach(newClient: MongoClient, dbName: string): Promise<Db> {
   // Index first, publish last: getDB() must never hand out half-initialised state.
   const freshDb = newClient.db(dbName);
-  await freshDb.collection<User>('users').createIndex({ email: 1 }, { unique: true });
-  await freshDb.collection<ScanHistory>('scans').createIndex({ userId: 1, scannedAt: -1 });
-  await freshDb.collection<ScanHistory>('scans').createIndex({ userId: 1, url: 1 });
+  // Three-arg createIndex separates index options from command options; the
+  // two-arg overload is deprecated in the 7.x driver.
+  await freshDb.collection<User>('users').createIndex({ email: 1 }, { unique: true }, undefined);
+  await freshDb
+    .collection<ScanHistory>('scans')
+    .createIndex({ userId: 1, scannedAt: -1 }, undefined, undefined);
+  await freshDb
+    .collection<ScanHistory>('scans')
+    .createIndex({ userId: 1, url: 1 }, undefined, undefined);
   client = newClient;
   db = freshDb;
   return db;

@@ -1,4 +1,5 @@
 import swaggerUi from 'swagger-ui-express';
+import type { Express } from 'express';
 import { logger } from './utils/logger.js';
 
 const swaggerDocument = {
@@ -729,7 +730,7 @@ const swaggerDocument = {
   },
 };
 
-export function setupSwagger(app: any): void {
+export function setupSwagger(app: Express): void {
   app.use(
     '/api-docs',
     swaggerUi.serve,

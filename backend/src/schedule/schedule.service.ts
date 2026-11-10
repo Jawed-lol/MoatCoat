@@ -81,7 +81,7 @@ export async function updateSchedule(
   data: ScheduleUpdate
 ): Promise<ScheduledScan | null> {
   const schedules = schedulesCollection();
-  const update: any = { updatedAt: new Date() };
+  const update: Partial<ScheduledScan> & { updatedAt: Date } = { updatedAt: new Date() };
 
   if (data.frequency) {
     update.frequency = data.frequency;

@@ -186,8 +186,9 @@ describe("History Service", () => {
 
     const found = await historyService.getScanById(userId, saved._id!.toString());
     expect(found).not.toBeNull();
-    expect(found!._id.toString()).toBe(saved._id!.toString());
-    expect(found!.url).toBe("https://example.com");
+    if (!found) throw new Error('expected the saved scan to be retrievable');
+    expect(found._id!.toString()).toBe(saved._id!.toString());
+    expect(found.url).toBe("https://example.com");
   });
 
   it("returns null for non-existent scan", async () => {

@@ -4,12 +4,12 @@ import { registerUser, loginUser, getUserById } from './auth.service.js';
 import { AuthRequest } from './auth.middleware.js';
 
 const registerSchema = z.object({
-  email: z.string().email('Invalid email'),
+  email: z.email('Invalid email'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email'),
+  email: z.email('Invalid email'),
   password: z.string().min(1, 'Password required'),
 });
 

@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 const scanRequestSchema = z.object({
   url: z
-    .string()
     .url('Invalid URL format')
     .refine(
       (url) => url.startsWith('http://') || url.startsWith('https://'),

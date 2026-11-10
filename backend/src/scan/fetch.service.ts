@@ -178,10 +178,7 @@ export async function fetchHeaders(inputUrl: string): Promise<FetchResult> {
     throw new FetchError('No response received', 'NETWORK_ERROR');
   }
 
-  const headers: Record<string, string> = {};
-  for (const [key, value] of finalResponse.headers.entries()) {
-    headers[key.toLowerCase()] = value;
-  }
+  const headers = Object.fromEntries(finalResponse.headers.entries());
 
   return {
     url: currentUrl,

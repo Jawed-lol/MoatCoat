@@ -6,6 +6,7 @@ import {
 } from '../history/history.service.js';
 import { AuthRequest } from '../auth/auth.middleware.js';
 import { Response } from 'express';
+import { ScanHistory, HeaderResult } from '../history/history.model.js';
 
 function getQueryParam(
   query: Record<string, string | string[] | undefined>,
@@ -85,14 +86,14 @@ export async function compareController(req: AuthRequest, res: Response): Promis
   }
 }
 
-function computeDiff(scan1: any, scan2: any) {
+function computeDiff(scan1: ScanHistory, scan2: ScanHistory) {
   const gradeOrder = ['F', 'D-', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+'];
   const grade1Idx = gradeOrder.indexOf(scan1.grade);
   const grade2Idx = gradeOrder.indexOf(scan2.grade);
   const gradeDelta = grade2Idx - grade1Idx;
 
-  const headersDiff = scan1.headers.map((h1: any) => {
-    const h2 = scan2.headers.find((h: any) => h.name === h1.name);
+  const headersDiff = scan1.headers.map((h1: HeaderResult) => {
+    const h2 = scan2.headers.find((h: HeaderResult) => h.name === h1.name);
     return {
       name: h1.name,
       scan1: { status: h1.status, score: h1.score },

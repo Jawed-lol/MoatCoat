@@ -14,7 +14,7 @@
   </header>
 
   @if (loading) {
-    <div class="loading ref">Reading the register…</div>
+    <div class="loading ref" role="status">Reading the register…</div>
   } @else if (error) {
     <div class="sheet sheet-pad">
       <p class="field-error">{{ error }}</p>
@@ -46,7 +46,7 @@
       }
     </ol>
 
-    @if (totalPages > 1) {
+    @if (hasMultiplePages) {
       <nav class="pagination">
         <button class="btn btn--sm btn--quiet" (click)="prevPage()" [disabled]="page === 1">
           &larr; Previous

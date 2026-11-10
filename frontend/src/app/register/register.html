@@ -19,9 +19,12 @@
           type="email"
           formControlName="email"
           placeholder="you@example.com"
+          aria-describedby="reg-email-hint"
         />
         @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
-          <span class="field-error">A valid email is required</span>
+          <span class="field-error" role="alert">A valid email is required</span>
+        } @else {
+          <span class="hint" id="reg-email-hint">The address your register is filed under.</span>
         }
       </div>
 
@@ -36,14 +39,17 @@
           type="password"
           formControlName="password"
           placeholder="Password"
+          aria-describedby="reg-password-hint"
         />
         @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
-          <span class="field-error">{{ getPasswordError() }}</span>
+          <span class="field-error" role="alert">{{ getPasswordError() }}</span>
+        } @else {
+          <span class="hint" id="reg-password-hint">8 characters or more.</span>
         }
       </div>
 
       @if (error) {
-        <p class="alert ref">{{ error }}</p>
+        <p class="alert ref" role="alert">{{ error }}</p>
       }
 
       <button
@@ -57,7 +63,7 @@
 
     <footer class="auth-foot">
       <span class="hint">Already filed?</span>
-      <a class="link-ref" routerLink="/login">Sign in</a>
+      <a class="link-ref target-min" routerLink="/login">Sign in</a>
     </footer>
   </div>
 </div>

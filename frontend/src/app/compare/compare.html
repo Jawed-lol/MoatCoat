@@ -1,7 +1,7 @@
 <!-- Two transcripts laid side by side, with the difference ruled out beneath. -->
 <div class="container compare-page">
   <header class="compare-head">
-    <a class="compare-back ref" routerLink="/history">&larr; Register</a>
+    <a class="compare-back ref target-min" routerLink="/history">&larr; History</a>
     <h1>Comparison</h1>
     <p class="compare-sub">Put two inspections of the same site beside each other.</p>
   </header>
@@ -19,6 +19,11 @@
           type="text"
           formControlName="scanId1"
           placeholder="Paste the scan ID"
+          [attr.aria-describedby]="
+            compareForm.get('scanId1')?.invalid && compareForm.get('scanId1')?.touched
+              ? 'scanId1-error'
+              : null
+          "
         />
       </div>
       <div class="field">
@@ -32,13 +37,18 @@
           type="text"
           formControlName="scanId2"
           placeholder="Paste the scan ID"
+          [attr.aria-describedby]="
+            compareForm.get('scanId2')?.invalid && compareForm.get('scanId2')?.touched
+              ? 'scanId2-error'
+              : null
+          "
         />
       </div>
       @if (compareForm.get('scanId1')?.invalid && compareForm.get('scanId1')?.touched) {
-        <p class="field-error">The first scan ID is required</p>
+        <p class="field-error" id="scanId1-error" role="alert">The first scan ID is required</p>
       }
       @if (compareForm.get('scanId2')?.invalid && compareForm.get('scanId2')?.touched) {
-        <p class="field-error">The second scan ID is required</p>
+        <p class="field-error" id="scanId2-error" role="alert">The second scan ID is required</p>
       }
       <button
         class="btn btn--primary btn--lg btn--full"
@@ -48,7 +58,7 @@
         {{ loading ? 'Comparing…' : 'Compare' }}
       </button>
       @if (error) {
-        <p class="alert ref">{{ error }}</p>
+        <p class="alert ref" role="alert">{{ error }}</p>
       }
     </form>
 

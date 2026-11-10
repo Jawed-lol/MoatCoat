@@ -11,6 +11,8 @@ colors:
   ink: "#221f1a"
   ink-soft: "#4b463c"
   ink-faint: "#6f6759"
+  ink-on-board: "#d8d2c4"
+  ink-faint-on-board: "#a9a294"
   alarm: "#9a2c22"
   alarm-deep: "#7a2119"
   alarm-on-board: "#e07363"

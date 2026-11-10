@@ -6,9 +6,6 @@
   <div class="inspection-rail">
     <div class="container rail-inner">
       <span class="rail-item">Scored on the server — a grade here cannot be forged</span>
-      <span class="rail-item rail-item--aside"
-        >Synthetic transcript below — illustrative, not a live scan</span
-      >
     </div>
   </div>
 
@@ -72,6 +69,10 @@
           </li>
         }
       </ol>
+      <!-- The erratum slip carries the demo-data disclaimer in the honest-correction register DESIGN.md assigns to it, instead of the faintest rail on the page. Slate band, not oxblood: no header is missing here, so it is not an alarm. -->
+      <p class="slip clipboard-slip">
+        Synthetic transcript — illustrative numbers, not a live scan.
+      </p>
       <div class="band">
         <div class="band-stamp">
           <span class="stamp" [class]="stampClass(demo.grade)">
@@ -88,33 +89,23 @@
 <section class="weights">
   <div class="container">
     <header class="section-head">
-      <h2>What the inspection covers</h2>
+      <h2>What an inspection gives you</h2>
       <p class="prose">
-        Six headers, weighted 100 points. The grade is the sum of the weights — nothing hidden
-        behind a proprietary score.
+        Six headers, weighted 100 points, one grade band. The first two need no account; the rest
+        do.
       </p>
     </header>
     <div class="grid grid-3">
       @for (feature of features; track feature.title) {
         <article class="sheet sheet-pad weight-card">
           <h3>{{ feature.title }}</h3>
+          @if (feature.account) {
+            <span class="weight-card__tag ref">Needs an account</span>
+          }
           <p>{{ feature.description }}</p>
         </article>
       }
     </div>
-  </div>
-</section>
-
-<section class="numbers">
-  <div class="container">
-    <ul class="figure-strip sheet">
-      @for (stat of stats; track stat.label) {
-        <li class="figure">
-          <span class="figure-value">{{ stat.value }}</span>
-          <span class="figure-label">{{ stat.label }}</span>
-        </li>
-      }
-    </ul>
   </div>
 </section>
 

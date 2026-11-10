@@ -17,9 +17,14 @@
           type="email"
           formControlName="email"
           placeholder="you@example.com"
+          [attr.aria-describedby]="
+            loginForm.get('email')?.invalid && loginForm.get('email')?.touched ? null : 'email-hint'
+          "
         />
         @if (loginForm.get('email')?.invalid && loginForm.get('email')?.touched) {
-          <span class="field-error">A valid email is required</span>
+          <span class="field-error" role="alert">A valid email is required</span>
+        } @else {
+          <span class="hint" id="email-hint">The address your register is filed under.</span>
         }
       </div>
 
@@ -34,14 +39,21 @@
           type="password"
           formControlName="password"
           placeholder="Password"
+          [attr.aria-describedby]="
+            loginForm.get('password')?.invalid && loginForm.get('password')?.touched
+              ? null
+              : 'password-hint'
+          "
         />
         @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
-          <span class="field-error">{{ getPasswordError() }}</span>
+          <span class="field-error" role="alert">{{ getPasswordError() }}</span>
+        } @else {
+          <span class="hint" id="password-hint">8 characters or more.</span>
         }
       </div>
 
       @if (error) {
-        <p class="alert ref">{{ error }}</p>
+        <p class="alert ref" role="alert">{{ error }}</p>
       }
 
       <button
@@ -55,7 +67,7 @@
 
     <footer class="auth-foot">
       <span class="hint">No account yet?</span>
-      <a class="link-ref" routerLink="/register">Open one</a>
+      <a class="link-ref target-min" routerLink="/register">Open one</a>
     </footer>
   </div>
 </div>

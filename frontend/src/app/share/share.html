@@ -9,7 +9,7 @@
   </header>
 
   @if (loading) {
-    <div class="loading ref">Pulling the shared sheet…</div>
+    <div class="loading ref" role="status">Pulling the shared sheet…</div>
   } @else if (error) {
     <div class="sheet sheet-pad share-fallback">
       <p class="field-error">{{ error }}</p>

@@ -220,6 +220,12 @@ export class HistoryComponent implements OnInit, AfterViewInit {
     }
   }
 
+  // More than one page of the register: keep the comparison out of the
+  // template, where a bare `>` reads as unescaped HTML.
+  get hasMultiplePages(): boolean {
+    return this.totalPages > 1;
+  }
+
   newScan(): void {
     this.router.navigate(['/']);
   }

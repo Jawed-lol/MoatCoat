@@ -1,7 +1,7 @@
 <!-- The inspection request: one sheet, one field, the reference list ruled beside it. -->
 <div class="container scan-page">
   <header class="scan-head">
-    <a class="scan-back ref" routerLink="/">&larr; Back</a>
+    <a class="scan-back ref target-min" routerLink="/">&larr; Back</a>
     <h1>Inspection request</h1>
     <p class="scan-sub">
       Name the site. Moat Coat fetches its response headers and scores the six that carry a weight.
@@ -19,11 +19,14 @@
           type="url"
           formControlName="url"
           placeholder="https://example.com"
+          [attr.aria-describedby]="
+            scanForm.get('url')?.invalid && scanForm.get('url')?.touched ? null : 'url-hint'
+          "
         />
         @if (scanForm.get('url')?.invalid && scanForm.get('url')?.touched) {
-          <span class="field-error">Enter an http:// or https:// address</span>
+          <span class="field-error" role="alert">Enter an http:// or https:// address</span>
         } @else {
-          <span class="hint">A public URL. No account needed to inspect.</span>
+          <span class="hint" id="url-hint">A public URL. No account needed to inspect.</span>
         }
       </div>
 
@@ -36,7 +39,7 @@
       </button>
 
       @if (error) {
-        <p class="alert ref">{{ error }}</p>
+        <p class="alert ref" role="alert">{{ error }}</p>
       }
     </form>
 

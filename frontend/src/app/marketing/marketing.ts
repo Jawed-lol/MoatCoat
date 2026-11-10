@@ -14,43 +14,36 @@ import { stampClass, statusClass } from '../shared/grade-stamp.ts';
 export class MarketingComponent {
   private router = inject(Router);
 
+  // First two need no account; the last three are gated, so the page says so instead of
+  // quietly selling one (PRODUCT.md: value before signup).
   features = [
     {
-      title: 'Security Header Scanner',
+      title: 'Six headers, weighed',
       description:
-        'Scans 6 critical security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy) with weighted scoring',
+        'CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy and Permissions-Policy — the six that move your grade.',
     },
     {
-      title: 'Weighted Scoring & Grades',
+      title: 'Arithmetic you can check',
       description:
-        'Smart scoring algorithm (CSP:30, HSTS:25, XFO:15, XCTO:10, RP:10, PP:10) producing A+ to F grades with color-coded results',
-    },
-    {
-      title: 'Backend-Scored, Tamper-Proof',
-      description:
-        'SSRF protection, rate limiting, Helmet.js headers, CORS, input validation, bcrypt(12) hashing, JWT HS256 auth',
+        "The grade is the weights' sum, set on the server, so every transcript shows its own working.",
     },
     {
       title: 'Score History & Charts',
-      description:
-        'Track security posture over time with line charts showing grade bands and score trends per domain',
+      description: 'Track security posture over time with grade bands and score trends per domain',
+      account: true,
     },
     {
       title: 'Scheduled Scans',
       description:
         'Automate security monitoring with daily, weekly, or monthly recurring scans via cron worker',
+      account: true,
     },
     {
       title: 'Compare & Share',
       description:
         'Side-by-side scan comparison with grade/score deltas, public shareable links, and revocable tokens',
+      account: true,
     },
-  ];
-
-  stats = [
-    { value: '6', label: 'Headers scored' },
-    { value: '100', label: 'Max grade points' },
-    { value: 'A+', label: 'Top grade band' },
   ];
 
   readonly stampClass = stampClass;
@@ -92,6 +85,9 @@ export class MarketingComponent {
     }
     this.scanError = '';
     this.loading = true;
-    this.router.navigate(['/scan'], { state: { url } });
+    // A rejected navigation must not strand the button on "Inspecting…".
+    void this.router.navigate(['/scan'], { state: { url } }).catch(() => {
+      this.loading = false;
+    });
   }
 }

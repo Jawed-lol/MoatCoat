@@ -42,14 +42,6 @@
   top: var(--space-xl);
 }
 
-.alert {
-  font-family: var(--font-ref);
-  font-size: 0.8125rem;
-  color: var(--alarm);
-  padding-top: var(--space-sm);
-  border-top: 1px solid var(--alarm);
-}
-
 /* The reference sheet: the six weighted headers, ruled. */
 .sheet-heading {
   font-size: 1.125rem;
@@ -105,5 +97,16 @@
 
   .request-sheet {
     position: static;
+  }
+
+  /* The name column's rem floor is what overflows a phone: the pass
+     condition drops to its own row instead of holding a third column. */
+  .reference-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .reference-pass {
+    grid-column: 1;
+    grid-row: 2;
   }
 }

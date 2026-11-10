@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet, RouterModule } from '@angular/router';
+import { AuthService } from './shared/services/auth.service';
 
 @Component({
   // RouterModule carries the routerLink / routerLinkActive directives used by the
@@ -10,4 +11,10 @@ import { RouterOutlet, RouterModule } from '@angular/router';
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
-export class App {}
+export class App {
+  protected auth = inject(AuthService);
+
+  protected onLogout(): void {
+    this.auth.logout();
+  }
+}

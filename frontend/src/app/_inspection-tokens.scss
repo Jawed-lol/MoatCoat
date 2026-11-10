@@ -17,6 +17,11 @@
   --ink: #221f1a;
   --ink-soft: #4b463c;
   --ink-faint: #6f6759;
+  /* Sheet ink inverted for the board: a bare control or line sitting directly on
+     #123026 takes these, where the sheet inks read at ~1.5:1. Mirrors the
+     --slate-on-board / --alarm-on-board pairs. */
+  --ink-on-board: #d8d2c4;
+  --ink-faint-on-board: #a9a294;
 
   /* ---- Alarm: the one alarm colour ---- */
   --alarm: #9a2c22;

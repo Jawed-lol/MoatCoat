@@ -232,6 +232,14 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
+/* WCAG 2.2 SC 2.5.8 target size: 24px minimum height. Shared by the four
+   back/alt links, which share this and nothing else. */
+.target-min {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+
 /* The grade band — a rubber stamp: opaque box, deep ink, three inks only. */
 .stamp {
   display: inline-flex;
@@ -324,13 +332,27 @@ p {
   background: var(--alarm-deep);
 }
 
+/* Like the headings above: the board is the ground, so a control opts
+   into the dark ink inside a sheet and takes the inverted ink bare. */
 .btn--quiet {
   background: transparent;
+  border-color: var(--ink-on-board);
+  color: var(--ink-on-board);
+}
+
+.btn--quiet:hover:not(:disabled) {
+  color: var(--stock);
+  border-color: var(--ink-faint-on-board);
+}
+
+.sheet .btn--quiet,
+.slip .btn--quiet {
   border-color: var(--rule);
   color: var(--ink-soft);
 }
 
-.btn--quiet:hover:not(:disabled) {
+.sheet .btn--quiet:hover:not(:disabled),
+.slip .btn--quiet:hover:not(:disabled) {
   color: var(--ink);
   border-color: var(--ink-faint);
 }
@@ -508,7 +530,30 @@ p {
 .loading {
   text-align: center;
   padding: var(--space-xl);
-  color: var(--ink-faint);
+  /* Bare on the board, never inside a sheet.
+     shortcut: no in-sheet variant exists; add one here if a sheet ever
+     shows a loading state. */
+  color: var(--ink-faint-on-board);
+}
+
+/* The alarm line. Defined globally, not in one component's sheet: five
+   components render `.alert`, and emulated view encapsulation scoped the
+   rule to one of them, so the other four inherited --ink (1.15:1 on the
+   board). */
+.alert {
+  font-family: var(--font-ref);
+  font-size: 0.8125rem;
+  /* Bare on the board by default; a sheet opts into the oxblood ink, the
+     same split the headings use. */
+  color: var(--alarm-on-board);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--alarm-on-board);
+}
+
+.sheet .alert,
+.slip .alert {
+  color: var(--alarm);
+  border-top-color: var(--alarm);
 }
 
 /* ==========================================================================
@@ -538,13 +583,42 @@ p {
   }
 }
 
+/* Reduced motion keeps the state change — the ink still arrives, it just does
+   not travel. Both authored moments become plain cross-fades, and hover
+   feedback survives at a shorter duration rather than being deleted. */
 @media (prefers-reduced-motion: reduce) {
+  @keyframes stamp-settle {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slip-drop {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  .stamp,
+  .slip {
+    animation-duration: 160ms;
+    animation-timing-function: ease-out;
+  }
+
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* --transition-fast is a full shorthand (120ms + easing), so a calc()
+       around it is invalid and dropped — write the half-literal instead. */
+    transition-duration: 60ms !important;
     scroll-behavior: auto !important;
   }
 }

@@ -20,7 +20,11 @@
       <a class="masthead-link" routerLink="/history" routerLinkActive="is-current">History</a>
       <a class="masthead-link" routerLink="/compare" routerLinkActive="is-current">Compare</a>
       <a class="masthead-link" routerLink="/schedule" routerLinkActive="is-current">Schedule</a>
-      <a class="btn btn--primary btn--sm" routerLink="/login">Log in</a>
+      @if (auth.isAuthenticated()) {
+        <button class="btn btn--primary btn--sm" type="button" (click)="onLogout()">Log out</button>
+      } @else {
+        <a class="btn btn--primary btn--sm" routerLink="/login">Log in</a>
+      }
     </nav>
   </div>
 </header>

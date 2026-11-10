@@ -102,6 +102,13 @@
   text-transform: uppercase;
 }
 
+/* The erratum slip sits inside the clipboard sheet, above the band. */
+.clipboard-slip {
+  margin: var(--space-lg) var(--space-lg) 0;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
 /* Six ruled rows, each with its weight bar drawn to 8pt rules. */
 .chart {
   list-style: none;
@@ -188,41 +195,13 @@
   color: var(--ink-soft);
 }
 
-.numbers {
-  padding-bottom: var(--space-2xl);
-}
-
-.figure-strip {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-}
-
-.figure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-lg);
-  border-right: 1px solid var(--rule);
-}
-
-.figure:last-child {
-  border-right: 0;
-}
-
-.figure-value {
-  /* Any figure that compares against another figure is set in the mono face, never
-     the display voice (DESIGN.md:144, The Numbers Are Reference Rule). */
-  font-family: var(--font-ref);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  font-size: 2.5rem;
-  line-height: 1;
-  color: var(--ink);
-}
-
-.figure-label {
-  font-size: 0.8125rem;
+/* An account-gated capability is named as one, not folded in beside the free ones. */
+.weight-card__tag {
+  display: inline-block;
+  margin-bottom: var(--space-sm);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--ink-faint);
 }
 

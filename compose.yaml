@@ -1,0 +1,41 @@
+# The whole website locally: the database, the API, and the built Angular SPA
+# served from the API's own origin (WEB_ROOT). One URL tests everything:
+#   podman-compose up --build
+#   open http://localhost:3000/scan        # the SPA
+#   open http://localhost:3000/api-docs/   # Swagger against the same origin
+name: moatcoat
+
+services:
+  db:
+    image: docker.io/mongodb/mongodb-community-server:9.0-ubuntu2204
+    command: mongod --dbpath /data/db --bind_ip 0.0.0.0 --port 27017
+    volumes:
+      - moatcoat-db:/data/db
+    # No mongosh guaranteed in the image: probe the port with bash instead.
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/27017'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+    depends_on:
+      db:
+        # podman-compose may ignore the condition; src/db/mongo.ts reconnects
+        # in the background either way, so ordering is an optimization.
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://db:27017
+      MONGODB_DB: moatcoat
+      JWT_SECRET: devsecret-change-me
+      NODE_ENV: production
+      PORT: "3000"
+      WEB_ROOT: /app/web
+    ports:
+      - "3000:3000"
+
+volumes:
+  moatcoat-db:

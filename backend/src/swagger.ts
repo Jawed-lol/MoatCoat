@@ -27,6 +27,56 @@ const swaggerDocument = {
         bearerFormat: 'JWT',
       },
     },
+    headers: {
+      'X-RateLimit-Limit': {
+        description: 'Requests allowed per window for this client',
+        schema: { type: 'integer' },
+      },
+      'X-RateLimit-Remaining': {
+        description: 'Requests left in the current window',
+        schema: { type: 'integer' },
+      },
+      'X-RateLimit-Reset': {
+        description: 'Unix seconds when the current window ends',
+        schema: { type: 'integer' },
+      },
+    },
+    responses: {
+      BadRequest: {
+        description: 'Invalid input',
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: { error: { type: 'string' } },
+            },
+          },
+        },
+      },
+      RateLimited: {
+        description: 'Too many requests: 100 requests/minute per IP',
+        headers: {
+          'X-RateLimit-Limit': { $ref: '#/components/headers/X-RateLimit-Limit' },
+          'X-RateLimit-Remaining': { $ref: '#/components/headers/X-RateLimit-Remaining' },
+          'X-RateLimit-Reset': { $ref: '#/components/headers/X-RateLimit-Reset' },
+          'Retry-After': {
+            description: 'Seconds until the window resets',
+            schema: { type: 'integer' },
+          },
+        },
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                error: { type: 'string' },
+                retryAfter: { type: 'integer' },
+              },
+            },
+          },
+        },
+      },
+    },
     schemas: {
       ScanRequest: {
         type: 'object',
@@ -210,6 +260,7 @@ const swaggerDocument = {
       get: {
         summary: 'Health check',
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'OK',
             content: {
@@ -239,6 +290,7 @@ const swaggerDocument = {
           },
         },
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '201': {
             description: 'User created',
             content: {
@@ -264,6 +316,7 @@ const swaggerDocument = {
           },
         },
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Login successful',
             content: {
@@ -282,6 +335,7 @@ const swaggerDocument = {
         summary: 'Get current user',
         security: [{ bearerAuth: [] }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Current user',
             content: {
@@ -313,6 +367,7 @@ const swaggerDocument = {
           },
         },
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Scan completed',
             content: {
@@ -322,7 +377,6 @@ const swaggerDocument = {
             },
           },
           '400': { $ref: '#/components/responses/BadRequest' },
-          '429': { $ref: '#/components/responses/RateLimited' },
           '502': { $ref: '#/components/responses/BadGateway' },
         },
       },
@@ -336,6 +390,7 @@ const swaggerDocument = {
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 20 } },
         ],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Paginated scan history',
             content: {
@@ -354,6 +409,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Scan details',
             content: {
@@ -373,6 +429,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'url', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Chart data points',
             content: {
@@ -403,6 +460,7 @@ const swaggerDocument = {
           { name: 'scanId2', in: 'query', required: true, schema: { type: 'string' } },
         ],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Comparison result',
             content: {
@@ -424,6 +482,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Share link generated',
             content: {
@@ -441,6 +500,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Share link revoked',
             content: {
@@ -464,6 +524,7 @@ const swaggerDocument = {
         summary: 'View shared scan (public)',
         parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Shared scan',
             content: {
@@ -485,6 +546,7 @@ const swaggerDocument = {
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 20 } },
         ],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Paginated schedules',
             content: {
@@ -517,6 +579,7 @@ const swaggerDocument = {
           },
         },
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '201': {
             description: 'Schedule created',
             content: {
@@ -536,6 +599,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Schedule details',
             content: {
@@ -565,6 +629,7 @@ const swaggerDocument = {
             },
           },
           responses: {
+            '429': { $ref: '#/components/responses/RateLimited' },
             '200': {
               description: 'Schedule updated',
               content: {
@@ -584,6 +649,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Schedule deleted',
             content: {

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { describe, it, expect } from "bun:test";
 import { fetchHeaders } from "../src/scan/fetch.service.js";
 import { isPrivateIP, isBlockedHostname } from "../src/utils/ip.js";
 

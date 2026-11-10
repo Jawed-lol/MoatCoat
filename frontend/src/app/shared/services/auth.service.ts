@@ -30,8 +30,8 @@ export class AuthService {
   }
 
   private loadFromStorage(): void {
-    const token = localStorage.getItem('moatcat_token');
-    const userStr = localStorage.getItem('moatcat_user');
+    const token = localStorage.getItem('moatcoat_token');
+    const userStr = localStorage.getItem('moatcoat_user');
     if (token && userStr) {
       try {
         const user = JSON.parse(userStr) as UserResponse;
@@ -43,13 +43,13 @@ export class AuthService {
   }
 
   private saveToStorage(user: UserResponse, token: string): void {
-    localStorage.setItem('moatcat_token', token);
-    localStorage.setItem('moatcat_user', JSON.stringify(user));
+    localStorage.setItem('moatcoat_token', token);
+    localStorage.setItem('moatcoat_user', JSON.stringify(user));
   }
 
   private clearStorage(): void {
-    localStorage.removeItem('moatcat_token');
-    localStorage.removeItem('moatcat_user');
+    localStorage.removeItem('moatcoat_token');
+    localStorage.removeItem('moatcoat_user');
   }
 
   register(email: string, password: string): Observable<{ user: UserResponse } & AuthTokens> {

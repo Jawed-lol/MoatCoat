@@ -59,8 +59,8 @@ describe('App', () => {
   });
 
   it('restores the logged-out CTA on logout', () => {
-    localStorage.setItem('moatcat_token', 'token');
-    localStorage.setItem('moatcat_user', '{}');
+    localStorage.setItem('moatcoat_token', 'token');
+    localStorage.setItem('moatcoat_user', '{}');
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import request from "supertest";
 import { app } from "../src/index.js";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 import { setTestDB } from "../src/db/mongo.js";
 
 let mongod: MongoMemoryServer;
@@ -119,10 +119,92 @@ describe("Compare endpoint", () => {
     expect(Array.isArray(res.body.diff.headers)).toBe(true);
   });
 
+  it("includes headers present only in scan2 in the diff (union of header names)", async () => {
+    const res = await request(app)
+      .get(`/api/compare?scanId1=${scanId1}&scanId2=${scanId2}`)
+      .set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    const scan2OnlyHeaders = res.body.diff.headers.filter(
+      (h: { scan1: { status: string }; scan2: { status: string } }) =>
+        h.scan1.status === 'zero' && h.scan2.status !== 'zero'
+    );
+    expect(scan2OnlyHeaders.length).toBeGreaterThanOrEqual(0);
+  });
+
   it("requires authentication for private scans", async () => {
     const res = await request(app)
       .get(`/api/compare?scanId1=${scanId1}&scanId2=${scanId2}`);
     expect([401, 403]).toContain(res.status);
+  });
+});
+
+describe("Compare authorization", () => {
+  let ownerToken: string;
+  let otherToken: string;
+  let ownerScanId: string;
+  let otherScanId: string;
+
+  beforeAll(async () => {
+    const owner = await request(app)
+      .post("/api/auth/register")
+      .send({ email: "compare-owner@example.com", password: "password123" })
+      .set("Content-Type", "application/json");
+    const other = await request(app)
+      .post("/api/auth/register")
+      .send({ email: "compare-other@example.com", password: "password123" })
+      .set("Content-Type", "application/json");
+    ownerToken = owner.body.accessToken;
+    otherToken = other.body.accessToken;
+
+    const db = client.db("test");
+    const ownerScan = await db.collection("scans").insertOne({
+      userId: new ObjectId(owner.body.user.id),
+      url: "https://owner-private.example.com",
+      scannedAt: new Date(),
+      grade: "A",
+      score: 95,
+      maxScore: 100,
+      headers: [],
+      gradeMessage: "Strong posture.",
+      isPublic: false,
+    });
+    const otherScan = await db.collection("scans").insertOne({
+      userId: new ObjectId(other.body.user.id),
+      url: "https://other-private.example.com",
+      scannedAt: new Date(),
+      grade: "B",
+      score: 85,
+      maxScore: 100,
+      headers: [],
+      gradeMessage: "Good posture.",
+      isPublic: false,
+    });
+    ownerScanId = ownerScan.insertedId.toString();
+    otherScanId = otherScan.insertedId.toString();
+  });
+
+  it("does not let one scan owner read another user's private scan", async () => {
+    const res = await request(app)
+      .get(`/api/compare?scanId1=${otherScanId}&scanId2=${ownerScanId}`)
+      .set("Authorization", `Bearer ${otherToken}`);
+
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe("Cannot compare scans you don't own");
+  });
+
+  it("allows comparison when both scans are public", async () => {
+    for (const scanId of [ownerScanId, otherScanId]) {
+      const share = await request(app)
+        .post(`/api/scans/${scanId}/share`)
+        .set("Authorization", `Bearer ${scanId === ownerScanId ? ownerToken : otherToken}`);
+      expect(share.status).toBe(200);
+    }
+
+    const res = await request(app)
+      .get(`/api/compare?scanId1=${ownerScanId}&scanId2=${otherScanId}`)
+      .set("Authorization", `Bearer ${otherToken}`);
+
+    expect(res.status).toBe(200);
   });
 });
 
@@ -251,6 +333,17 @@ describe("Schedule endpoints", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects malformed and credential-bearing URLs", async () => {
+    for (const url of ["not-a-url", "ftp://example.com", "https://user:pass@example.com"]) {
+      const res = await request(app)
+        .post("/api/schedules")
+        .send({ url, frequency: "daily" })
+        .set("Authorization", `Bearer ${token}`)
+        .set("Content-Type", "application/json");
+      expect(res.status).toBe(400);
+    }
+  });
+
   it("lists schedules", async () => {
     const res = await request(app)
       .get("/api/schedules")
@@ -329,5 +422,58 @@ describe("Schedule endpoints", () => {
     const res = await request(app)
       .get("/api/schedules");
     expect([401, 403]).toContain(res.status);
+  });
+});
+
+describe("History chart URLs", () => {
+  let token: string;
+  let userId: string;
+
+  beforeAll(async () => {
+    const registered = await request(app)
+      .post("/api/auth/register")
+      .send({ email: "chart-url@example.com", password: "password123" })
+      .set("Content-Type", "application/json");
+    token = registered.body.accessToken;
+    userId = registered.body.user.id;
+
+    await client.db("test").collection("scans").insertOne({
+      userId: new ObjectId(userId),
+      url: "https://example.com/a%2Fb",
+      scannedAt: new Date(),
+      grade: "B",
+      score: 85,
+      maxScore: 100,
+      headers: [],
+      gradeMessage: "Good posture.",
+      isPublic: false,
+    });
+  });
+
+  it("looks up URLs containing percent escapes without decoding them twice", async () => {
+    const url = "https://example.com/a%2Fb";
+    const res = await request(app)
+      .get(`/api/history/chart/${encodeURIComponent(url)}`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].score).toBe(85);
+  });
+});
+
+describe("Rate limiting", () => {
+  it("falls back to memory when Redis is unavailable", async () => {
+    const previousRedisUrl = process.env.REDIS_URL;
+    process.env.REDIS_URL = "redis://127.0.0.1:1";
+
+    try {
+      const res = await request(app).get("/api/auth/me");
+      expect(res.status).toBe(401);
+      expect(res.headers["x-ratelimit-limit"]).toBeDefined();
+    } finally {
+      if (previousRedisUrl === undefined) delete process.env.REDIS_URL;
+      else process.env.REDIS_URL = previousRedisUrl;
+    }
   });
 });

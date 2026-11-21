@@ -10,6 +10,7 @@ export interface HeaderResult {
 }
 
 export interface ScanResult {
+  _id?: string;
   url: string;
   scannedAt: string;
   grade: string;
@@ -17,6 +18,7 @@ export interface ScanResult {
   maxScore: number;
   headers: HeaderResult[];
   gradeMessage: string;
+  isPublic?: boolean;
   isShared?: boolean;
 }
 

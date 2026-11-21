@@ -1,17 +1,11 @@
 import { describe, it, expect } from "bun:test";
-import { WEIGHTS, GRADE_BOUNDARIES, GRADE_MESSAGES } from "../src/scan/scoring/constants";
+import { SCORED_HEADERS, GRADE_BOUNDARIES, GRADE_MESSAGES } from "../src/scan/scoring/constants";
 import { scoreHeaders, gradeFromScore } from "../src/scan/scoring/scoring";
 
 describe("scoring constants", () => {
   it("has correct weights summing to 100", () => {
-    const sum = Object.values(WEIGHTS).reduce((a, b) => a + b, 0);
+    const sum = SCORED_HEADERS.reduce((total, rule) => total + rule.weight, 0);
     expect(sum).toBe(100);
-    expect(WEIGHTS["Content-Security-Policy"]).toBe(30);
-    expect(WEIGHTS["Strict-Transport-Security"]).toBe(25);
-    expect(WEIGHTS["X-Frame-Options"]).toBe(15);
-    expect(WEIGHTS["X-Content-Type-Options"]).toBe(10);
-    expect(WEIGHTS["Referrer-Policy"]).toBe(10);
-    expect(WEIGHTS["Permissions-Policy"]).toBe(10);
   });
 
   it("has correct grade boundaries", () => {
@@ -35,7 +29,7 @@ describe("scoring functions", () => {
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     };
-    const result = scoreHeaders(headers);
+    const result = scoreHeaders(headers, { isHttps: true });
     expect(result.totalScore).toBe(100);
     expect(result.maxScore).toBe(100);
     expect(result.breakdown["Content-Security-Policy"].score).toBe(30);
@@ -53,6 +47,55 @@ describe("scoring functions", () => {
     };
     const result = scoreHeaders(headers);
     expect(result.totalScore).toBe(0);
+  });
+
+  it("does not award HSTS credit over plain HTTP", () => {
+    const result = scoreHeaders(
+      { "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload" },
+      { isHttps: false }
+    );
+
+    expect(result.breakdown["Strict-Transport-Security"].score).toBe(0);
+    expect(result.breakdown["Strict-Transport-Security"].explanation).toContain("HTTP");
+  });
+
+  it("does not award full Permissions-Policy credit for harmless features", () => {
+    const result = scoreHeaders({
+      "Permissions-Policy": "fullscreen=(), picture-in-picture=(), autoplay=()"
+    });
+
+    expect(result.breakdown["Permissions-Policy"].score).toBe(0);
+  });
+
+  it("does not treat subdomain wildcard *.example.com as a CSP wildcard", () => {
+    const result = scoreHeaders(
+      { "Content-Security-Policy": "default-src 'self'; script-src 'self'; object-src 'none' image-src *.example.com" },
+      { isHttps: true }
+    );
+
+    // Should be full score (30/30) because *.example.com is a legitimate subdomain wildcard,
+    // not a bare * source expression.
+    expect(result.breakdown["Content-Security-Policy"].score).toBe(30);
+  });
+
+  it("treats bare * source expression as a CSP wildcard", () => {
+    const result = scoreHeaders(
+      { "Content-Security-Policy": "default-src 'self'; script-src 'self'; object-src 'none' img-src *" },
+      { isHttps: true }
+    );
+
+    // Bare * is a real wildcard → partial score (partialScore for CSP weight 30 is 15)
+    expect(result.breakdown["Content-Security-Policy"].status).toBe("partial");
+  });
+
+  it("does not treat nonce/hash values containing * as wildcards", () => {
+    const result = scoreHeaders(
+      { "Content-Security-Policy": "default-src 'self'; script-src 'nonce-abc123*' 'self'; object-src 'none'" },
+      { isHttps: true }
+    );
+
+    // * inside a nonce string should NOT trigger wildcard penalty
+    expect(result.breakdown["Content-Security-Policy"].status).toBe("full");
   });
 
   it("gradeFromScore returns correct letter grades", () => {

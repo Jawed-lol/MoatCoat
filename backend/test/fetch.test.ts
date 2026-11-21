@@ -1,5 +1,6 @@
 import { describe, it, expect } from "bun:test";
-import { fetchHeaders } from "../src/scan/fetch.service.js";
+import { fetchHeaders, FetchError } from "../src/scan/fetch.service.js";
+import { scanUrl } from "../src/scan/scan.service.js";
 import { isPrivateIP, isBlockedHostname } from "../src/utils/ip.js";
 
 describe("IP utilities", () => {
@@ -28,10 +29,27 @@ describe("IP utilities", () => {
       expect(isPrivateIP("169.254.169.254")).toBe(true);
     });
 
+    it("blocks non-public IPv4 ranges", () => {
+      expect(isPrivateIP("0.0.0.0")).toBe(true);
+      expect(isPrivateIP("0.1.2.3")).toBe(true);
+      expect(isPrivateIP("100.64.0.1")).toBe(true);
+      expect(isPrivateIP("198.18.0.1")).toBe(true);
+      expect(isPrivateIP("224.0.0.1")).toBe(true);
+    });
+
+    it("blocks non-public and mapped IPv6 addresses", () => {
+      expect(isPrivateIP("::")).toBe(true);
+      expect(isPrivateIP("::ffff:127.0.0.1")).toBe(true);
+      expect(isPrivateIP("::ffff:7f00:1")).toBe(true);
+      expect(isPrivateIP("fd00::1")).toBe(true);
+      expect(isPrivateIP("2001:db8::1")).toBe(true);
+    });
+
     it("allows public IPs", () => {
       expect(isPrivateIP("8.8.8.8")).toBe(false);
       expect(isPrivateIP("1.1.1.1")).toBe(false);
       expect(isPrivateIP("142.250.185.206")).toBe(false); // google.com
+      expect(isPrivateIP("2606:4700:4700::1111")).toBe(false);
     });
   });
 
@@ -75,6 +93,18 @@ describe("fetchHeaders", () => {
 
   it("throws on metadata endpoint", async () => {
     await expect(fetchHeaders("http://169.254.169.254")).rejects.toThrow("Blocked");
+  });
+
+  it("blocks loopback aliases before making a request", async () => {
+    await expect(fetchHeaders("http://0.0.0.0")).rejects.toThrow("Blocked");
+    await expect(fetchHeaders("http://[::ffff:127.0.0.1]")).rejects.toThrow("Blocked");
+    await expect(fetchHeaders("http://[::]")).rejects.toThrow("Blocked");
+  });
+
+  it("preserves FetchError details across the scan service boundary", async () => {
+    const error = await scanUrl("http://127.0.0.1").catch((value: unknown) => value);
+    expect(error).toBeInstanceOf(FetchError);
+    expect((error as FetchError).code).toBe("BLOCKED");
   });
 
   // Note: Actual HTTP fetch tests would require a test server

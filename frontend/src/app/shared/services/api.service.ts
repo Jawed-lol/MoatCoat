@@ -7,6 +7,7 @@ import {
   CompareResult,
   ScheduledScan,
   ScheduleRequest,
+  ShareResponse,
 } from '../models/scan-result.ts';
 
 interface ScheduleUpdate {
@@ -80,6 +81,21 @@ export class ApiService {
 
   getSharedScan(token: string): Observable<ScanResult> {
     return this.http.get<ScanResult>(`/api/share/${token}`);
+  }
+
+  // Share
+  createShare(id: string): Observable<ShareResponse> {
+    return this.http.post<ShareResponse>(
+      `/api/scans/${id}/share`,
+      {},
+      { headers: this.getHeaders() },
+    );
+  }
+
+  revokeShare(id: string): Observable<{ success: boolean }> {
+    return this.http.delete<{ success: boolean }>(`/api/scans/${id}/share`, {
+      headers: this.getHeaders(),
+    });
   }
 
   // Schedules

@@ -6,63 +6,68 @@ export type HeaderName =
   | 'Referrer-Policy'
   | 'Permissions-Policy';
 
-export const WEIGHTS: Readonly<Record<HeaderName, number>> = {
-  'Content-Security-Policy': 30,
-  'Strict-Transport-Security': 25,
-  'X-Frame-Options': 15,
-  'X-Content-Type-Options': 10,
-  'Referrer-Policy': 10,
-  'Permissions-Policy': 10,
-} as const;
+export type HeaderStatus = 'full' | 'partial' | 'zero';
 
-export const SCORE_THRESHOLDS: Readonly<Record<string, number>> = {
-  CSP_FULL: 30,
-  CSP_PARTIAL: 15,
-  CSP_ZERO: 0,
-  HSTS_MAX_AGE_1_YEAR: 31536000,
-  HSTS_FULL: 25,
-  HSTS_PARTIAL: 20,
-  HSTS_ZERO: 0,
-  XFO_FULL: 15,
-  XFO_PARTIAL: 7,
-  XFO_ZERO: 0,
-  XCTO_FULL: 10,
-  XCTO_ZERO: 0,
-  RP_FULL: 10,
-  RP_PARTIAL: 5,
-  RP_ZERO: 0,
-  PP_FULL: 10,
-  PP_PARTIAL: 5,
-  PP_ZERO: 0,
-} as const;
+export interface HeaderRule {
+  name: HeaderName;
+  /** Points awarded when the header is fully configured. */
+  weight: number;
+  /** Points awarded for a partial configuration, or null when the header has no partial tier. */
+  partialScore: number | null;
+}
 
-export const HSTS_CONSTANTS: Readonly<{
-  MAX_AGE_1_YEAR: number;
-  PARTIAL_SCORE: number;
-}> = {
-  MAX_AGE_1_YEAR: 31536000,
-  PARTIAL_SCORE: 20,
-} as const;
+export interface HeaderEvaluation {
+  status: HeaderStatus;
+  score: number;
+  maxScore: number;
+  explanation: string;
+  fix: string;
+}
 
-export const XFO_CONSTANTS: Readonly<{
-  PARTIAL_SCORE: number;
-}> = {
-  PARTIAL_SCORE: 7,
-} as const;
+export interface HeaderResult {
+  name: string;
+  present: boolean;
+  value: string;
+  status: HeaderStatus;
+  score: number;
+  maxScore: number;
+  explanation: string;
+  fix: string;
+}
 
-export const RP_CONSTANTS: Readonly<{
-  PARTIAL_SCORE: number;
-}> = {
-  PARTIAL_SCORE: 5,
-} as const;
+export interface ScoringBreakdown {
+  [key: string]: HeaderEvaluation;
+}
 
-export const PP_CONSTANTS: Readonly<{
-  PARTIAL_SCORE: number;
-  FULL_MIN_FEATURES: number;
-}> = {
-  PARTIAL_SCORE: 5,
-  FULL_MIN_FEATURES: 3,
-} as const;
+export interface ScoreResult {
+  totalScore: number;
+  maxScore: number;
+  breakdown: ScoringBreakdown;
+  headers: HeaderResult[];
+}
+
+export const HSTS_MAX_AGE_1_YEAR = 31536000;
+
+export const PERMISSIONS_POLICY_FULL_MIN_FEATURES = 3;
+
+export const PP_SENSITIVE_FEATURES: ReadonlySet<string> = new Set([
+  'camera',
+  'microphone',
+  'geolocation',
+  'payment',
+  'usb',
+]);
+
+export const SCORED_HEADERS: readonly HeaderRule[] = [
+  { name: 'Content-Security-Policy', weight: 30, partialScore: 15 },
+  { name: 'Strict-Transport-Security', weight: 25, partialScore: 20 },
+  { name: 'X-Frame-Options', weight: 15, partialScore: 7 },
+  { name: 'X-Content-Type-Options', weight: 10, partialScore: null },
+  { name: 'Referrer-Policy', weight: 10, partialScore: 5 },
+  { name: 'Permissions-Policy', weight: 10, partialScore: 5 },
+];
+
+export const MAX_SCORE = SCORED_HEADERS.reduce((sum, rule) => sum + rule.weight, 0);
 
 export const GRADE_BOUNDARIES: Readonly<Record<string, { min: number; max: number }>> = {
   'A+': { min: 97, max: 100 },
@@ -95,33 +100,3 @@ export const GRADE_MESSAGES: Readonly<Record<string, string>> = {
   'D-': 'Critical — several headers are absent and the grade shows it.',
   F: 'Critical — the scored headers are largely absent.',
 } as const;
-
-export interface HeaderEvaluation {
-  status: 'full' | 'partial' | 'zero';
-  score: number;
-  maxScore: number;
-  explanation: string;
-  fix: string;
-}
-
-export interface HeaderResult {
-  name: string;
-  present: boolean;
-  value: string;
-  status: 'full' | 'partial' | 'zero';
-  score: number;
-  maxScore: number;
-  explanation: string;
-  fix: string;
-}
-
-export interface ScoringBreakdown {
-  [key: string]: HeaderEvaluation;
-}
-
-export interface ScoreResult {
-  totalScore: number;
-  maxScore: number;
-  breakdown: ScoringBreakdown;
-  headers: HeaderResult[];
-}

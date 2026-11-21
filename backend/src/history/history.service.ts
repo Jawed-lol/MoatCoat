@@ -1,15 +1,9 @@
 import { getScansCollection } from '../db/mongo.js';
 import { ScanHistory, PaginatedScans, HeaderResult, ChartDataPoint } from './history.model.js';
 import { ObjectId } from 'mongodb';
+import { SCORED_HEADERS } from '../scan/scoring/constants.js';
 
-const ALLOWED_HEADERS = new Set([
-  'content-security-policy',
-  'strict-transport-security',
-  'x-frame-options',
-  'x-content-type-options',
-  'referrer-policy',
-  'permissions-policy',
-]);
+const ALLOWED_HEADERS = new Set(SCORED_HEADERS.map((rule) => rule.name.toLowerCase()));
 
 function scansCollection() {
   return getScansCollection();
@@ -103,7 +97,9 @@ export async function getScanHistoryByUrl(userId: string, url: string): Promise<
   }));
 }
 
-export async function getScanByIdAnyUser(scanId: string): Promise<ScanHistory | null> {
+// getScanByIdIgnoreOwnership bypasses the ownership check. Only callers that
+// perform their own access control (like compareController) may use it.
+export async function getScanByIdIgnoreOwnership(scanId: string): Promise<ScanHistory | null> {
   const scans = scansCollection();
   const scan = await scans.findOne({ _id: new ObjectId(scanId) });
   return scan || null;

@@ -19,6 +19,7 @@ async function getRedis(): Promise<Redis | null> {
       maxRetriesPerRequest: 1,
       retryStrategy: () => null,
     });
+    redis.on('error', () => {});
     return redis;
   } catch {
     return null;
@@ -34,11 +35,15 @@ async function incrementWithRedis(
   const now = Date.now();
   const windowStart = now - (now % 60000);
 
-  const count = await r.incr(key);
-  if (count === 1) {
-    await r.pexpire(key, 60000);
+  try {
+    const count = await r.incr(key);
+    if (count === 1) {
+      await r.pexpire(key, 60000);
+    }
+    return { count, windowStart };
+  } catch {
+    return null;
   }
-  return { count, windowStart };
 }
 
 const memoryStore = new Map<string, { count: number; windowStart: number }>();
@@ -80,7 +85,9 @@ export async function rateLimit(req: Request, res: Response, next: NextFunction)
     const result = await incrementWithRedis(ip);
     if (!result) {
       // Redis disconnected mid-request: fall back to memory store.
-      const entry = memoryStore.get(ip) ?? { count: 0, windowStart: now };
+      const existing = memoryStore.get(ip);
+      const entry =
+        !existing || now - existing.windowStart > 60000 ? { count: 0, windowStart: now } : existing;
       entry.count++;
       memoryStore.set(ip, entry);
       setRateLimitHeaders(res, entry.count, entry.windowStart);
@@ -100,10 +107,9 @@ export async function rateLimit(req: Request, res: Response, next: NextFunction)
     return;
   }
 
-  // Probabilistic cleanup: only run cleanup ~1% of requests
-  if (Math.random() < 0.01) {
-    cleanupMemoryStore(now);
-  }
+  // Clean up expired entries on every request so the memory store
+  // never grows unbounded when Redis is unavailable.
+  cleanupMemoryStore(now);
 
   let entry = memoryStore.get(ip);
   if (!entry || now - entry.windowStart > 60000) {

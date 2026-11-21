@@ -1,5 +1,6 @@
 import { AuthRequest } from '../auth/auth.middleware.js';
 import { Response } from 'express';
+import { httpUrlSchema } from '../middleware/validation.js';
 import {
   createSchedule,
   getSchedules,
@@ -15,12 +16,20 @@ export async function createScheduleController(req: AuthRequest, res: Response):
       res.status(400).json({ error: 'URL and frequency required' });
       return;
     }
+    const urlResult = httpUrlSchema.safeParse(url);
+    if (!urlResult.success) {
+      res.status(400).json({ error: urlResult.error.issues[0].message });
+      return;
+    }
     if (!['daily', 'weekly', 'monthly'].includes(frequency)) {
       res.status(400).json({ error: 'Invalid frequency' });
       return;
     }
 
-    const schedule = await createSchedule(req.user?.userId ?? '', { url, frequency });
+    const schedule = await createSchedule(req.user?.userId ?? '', {
+      url: urlResult.data,
+      frequency,
+    });
     res.status(201).json(schedule);
   } catch {
     res.status(500).json({ error: 'Failed to create schedule' });

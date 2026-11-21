@@ -1,7 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import { connectDB, isDBHealthy } from './db/mongo.js';
+import { connectDB, closeDB, isDBHealthy } from './db/mongo.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { validateScanRequest } from './middleware/validation.js';
 import { scanController } from './scan/scan.controller.js';
@@ -29,9 +29,7 @@ import { setupSwagger } from './swagger.js';
 import { mountSpa } from './spa.js';
 import { logger } from './utils/logger.js';
 
-// Start the scheduled-scan worker so `CRON_INTERVAL_MS` schedules actually fire.
-// `connectDB()` is idempotent, so sharing the DB connection with this file is safe.
-import './schedule/cron.worker.js';
+import { startCronWorker } from './schedule/cron.worker.js';
 
 const app = express();
 
@@ -87,6 +85,19 @@ app.get('/api/schedules/:id', authMiddleware, getScheduleController);
 app.patch('/api/schedules/:id', authMiddleware, updateScheduleController);
 app.delete('/api/schedules/:id', authMiddleware, deleteScheduleController);
 
+// Express error-handling middleware (must be after all routes, before SPA)
+app.use(
+  (
+    err: unknown,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction
+  ): void => {
+    logger.error('Unhandled error', { error: err });
+    res.status(500).json({ error: 'Internal server error' });
+  }
+);
+
 // Setup Swagger UI
 setupSwagger(app);
 
@@ -112,9 +123,37 @@ void connectDB()
       );
     }
   });
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   logger.info(`Moat Coat backend running on http://localhost:${PORT}`);
   logger.info(`Swagger UI available at http://localhost:${PORT}/api-docs`);
 });
+
+const cronWorker = process.env.NODE_ENV === 'test' ? null : startCronWorker();
+let shuttingDown = false;
+
+function shutdown(signal: string): void {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
+  logger.info(`${signal} received, shutting down gracefully`);
+  cronWorker?.stop();
+
+  const forceExit = setTimeout(() => process.exit(1), 10_000);
+  forceExit.unref();
+
+  server.close(() => {
+    void closeDB()
+      .catch((error) => {
+        logger.error('Failed to close MongoDB connection', { error });
+      })
+      .finally(() => {
+        clearTimeout(forceExit);
+        process.exit(0);
+      });
+  });
+}
+
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+process.once('SIGINT', () => shutdown('SIGINT'));
 
 export { app };

@@ -10,6 +10,7 @@ export interface ScheduledScan {
   nextRunAt: Date;
   lastRunAt?: Date;
   isActive: boolean;
+  failureCount?: number;
   createdAt: Date;
   updatedAt: Date;
 }

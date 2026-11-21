@@ -117,18 +117,14 @@ export async function getDueSchedules(): Promise<ScheduledScan[]> {
 
 export async function updateScheduleAfterRun(scheduleId: ObjectId): Promise<void> {
   const schedules = schedulesCollection();
-  const schedule = await schedules.findOne({ _id: scheduleId });
-  if (!schedule) return;
-
   const now = new Date();
-  const nextRunAt = calculateNextRun(now, schedule.frequency);
 
+  // nextRunAt was already advanced atomically when the run was claimed.
   await schedules.updateOne(
     { _id: scheduleId },
     {
       $set: {
         lastRunAt: now,
-        nextRunAt,
         updatedAt: now,
       },
     }
@@ -144,9 +140,14 @@ export function calculateNextRun(base: Date, frequency: ScheduleFrequency): Date
     case 'weekly':
       next.setDate(next.getDate() + 7);
       break;
-    case 'monthly':
+    case 'monthly': {
+      const dayOfMonth = next.getDate();
+      next.setDate(1);
       next.setMonth(next.getMonth() + 1);
+      const daysInMonth = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+      next.setDate(Math.min(dayOfMonth, daysInMonth));
       break;
+    }
     default:
       throw new Error(`Unknown schedule frequency: ${frequency}`);
   }

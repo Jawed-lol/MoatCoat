@@ -1,12 +1,12 @@
 import {
-  getScanByIdAnyUser,
+  getScanByIdIgnoreOwnership,
   generateShareToken,
   revokeShareToken,
   getScanByShareToken,
 } from '../history/history.service.js';
 import { AuthRequest } from '../auth/auth.middleware.js';
 import { Response } from 'express';
-import { ScanHistory, HeaderResult } from '../history/history.model.js';
+import { ScanHistory } from '../history/history.model.js';
 
 function getQueryParam(
   query: Record<string, string | string[] | undefined>,
@@ -39,8 +39,8 @@ export async function compareController(req: AuthRequest, res: Response): Promis
     }
 
     const [scan1, scan2] = await Promise.all([
-      getScanByIdAnyUser(scanId1),
-      getScanByIdAnyUser(scanId2),
+      getScanByIdIgnoreOwnership(scanId1),
+      getScanByIdIgnoreOwnership(scanId2),
     ]);
 
     if (!scan1 || !scan2) {
@@ -48,12 +48,12 @@ export async function compareController(req: AuthRequest, res: Response): Promis
       return;
     }
 
-    // Verify user owns at least one of the scans (or both are public)
+    // Private scans are visible only to their owner. Public scans remain
+    // comparable across users.
     const userId = req.user?.userId;
     if (userId) {
-      const ownsOne = scan1.userId.toString() === userId || scan2.userId.toString() === userId;
-      const bothPublic = scan1.isPublic && scan2.isPublic;
-      if (!ownsOne && !bothPublic) {
+      const canAccess = (scan: ScanHistory) => scan.isPublic || scan.userId.toString() === userId;
+      if (!canAccess(scan1) || !canAccess(scan2)) {
         res.status(403).json({ error: "Cannot compare scans you don't own" });
         return;
       }
@@ -92,13 +92,19 @@ function computeDiff(scan1: ScanHistory, scan2: ScanHistory) {
   const grade2Idx = gradeOrder.indexOf(scan2.grade);
   const gradeDelta = grade2Idx - grade1Idx;
 
-  const headersDiff = scan1.headers.map((h1: HeaderResult) => {
-    const h2 = scan2.headers.find((h: HeaderResult) => h.name === h1.name);
+  const allNames = new Set([
+    ...scan1.headers.map((h) => h.name),
+    ...scan2.headers.map((h) => h.name),
+  ]);
+
+  const headersDiff = Array.from(allNames).map((name) => {
+    const h1 = scan1.headers.find((h) => h.name === name);
+    const h2 = scan2.headers.find((h) => h.name === name);
     return {
-      name: h1.name,
-      scan1: { status: h1.status, score: h1.score },
+      name,
+      scan1: { status: h1?.status || 'zero', score: h1?.score || 0 },
       scan2: { status: h2?.status || 'zero', score: h2?.score || 0 },
-      delta: (h2?.score || 0) - h1.score,
+      delta: (h2?.score || 0) - (h1?.score || 0),
     };
   });
 

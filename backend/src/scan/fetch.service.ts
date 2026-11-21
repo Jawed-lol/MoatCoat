@@ -1,4 +1,6 @@
-import { fetch } from 'undici';
+import { lookup as dnsLookup } from 'node:dns';
+import type { LookupFunction } from 'node:net';
+import { Agent, fetch } from 'undici';
 import { isPrivateIP, isBlockedHostname } from '../utils/ip.js';
 
 const MAX_REDIRECTS = 5;
@@ -24,24 +26,51 @@ export class FetchError extends Error {
   }
 }
 
-async function resolveHostname(hostname: string): Promise<string[]> {
-  try {
-    const { default: dns } = await import('dns/promises');
-    return await dns.resolve4(hostname);
-  } catch {
-    return [];
-  }
-}
+const safeLookup: LookupFunction = (hostname, options, callback) => {
+  const family =
+    options.family === 'IPv4' ? 4 : options.family === 'IPv6' ? 6 : (options.family ?? 0);
 
-function validateIP(ip: string, _originalUrl: string): void {
-  if (isPrivateIP(ip)) {
-    throw new FetchError(`Blocked: ${ip} is a private/internal IP`, 'BLOCKED');
-  }
-}
+  dnsLookup(
+    hostname,
+    { family, hints: options.hints, all: true, order: 'verbatim' },
+    (error, addresses) => {
+      if (error) {
+        callback(error, '');
+        return;
+      }
+
+      const blocked = addresses.find(({ address }) => isPrivateIP(address));
+      if (blocked) {
+        const blockedError = Object.assign(new Error(`Blocked: ${blocked.address} is not public`), {
+          code: 'ERR_BLOCKED_ADDRESS',
+        });
+        callback(blockedError, '');
+        return;
+      }
+
+      if (options.all) {
+        callback(null, addresses);
+        return;
+      }
+
+      const address = family
+        ? addresses.find(({ family: addressFamily }) => addressFamily === family)
+        : addresses[0];
+      if (!address) {
+        callback(new Error(`No address found for ${hostname}`), '');
+        return;
+      }
+
+      callback(null, address.address, address.family);
+    }
+  );
+};
+
+const dispatcher = new Agent({
+  connect: { lookup: safeLookup },
+});
 
 function assertPublicHost(url: URL): void {
-  // new URL(...).hostname wraps IPv6 literals in brackets (e.g. '[::1]'),
-  // which would otherwise slip past isPrivateIP's bare-address checks.
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (isPrivateIP(host)) {
     throw new FetchError(`Blocked: ${url.hostname} is a private/internal IP`, 'BLOCKED');
@@ -51,9 +80,18 @@ function assertPublicHost(url: URL): void {
   }
 }
 
+function isBlockedAddressError(error: unknown): error is Error & { code: string } {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'ERR_BLOCKED_ADDRESS'
+  );
+}
+
 async function fetchWithTimeout(
   url: string,
-  options: RequestInit,
+  options: NonNullable<Parameters<typeof fetch>[1]>,
   connectTimeout: number,
   readTimeout: number
 ): Promise<Response> {
@@ -66,7 +104,7 @@ async function fetchWithTimeout(
     const response = await fetch(url, {
       ...options,
       signal: controller.signal,
-    } as Parameters<typeof fetch>[1]);
+    });
 
     clearTimeout(connectTimer);
 
@@ -82,7 +120,11 @@ async function fetchWithTimeout(
     // shape used by callers (.status, .headers, .json()).
     return response as unknown as Response;
   } catch (e) {
+    clearTimeout(connectTimer);
     if (readTimer) clearTimeout(readTimer);
+    if (isBlockedAddressError(e)) {
+      throw new FetchError(e.message, 'BLOCKED');
+    }
     if (e instanceof Error && e.name === 'AbortError') {
       throw new FetchError('Connection timeout', 'TIMEOUT');
     }
@@ -107,16 +149,6 @@ export async function fetchHeaders(inputUrl: string): Promise<FetchResult> {
 
   assertPublicHost(url);
 
-  // For domain names, resolve DNS and check each resolved IP (defense in depth
-  // against DNS rebinding / hostnames that resolve to private IPs).
-  const isIPAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(url.hostname) || url.hostname.includes(':');
-  if (!isIPAddress) {
-    const ips = await resolveHostname(url.hostname);
-    for (const ip of ips) {
-      validateIP(ip, inputUrl);
-    }
-  }
-
   let currentUrl = url.toString();
   let redirectCount = 0;
   let finalResponse: Response | null = null;
@@ -129,6 +161,7 @@ export async function fetchHeaders(inputUrl: string): Promise<FetchResult> {
           method: 'HEAD',
           headers: { 'User-Agent': USER_AGENT },
           redirect: 'manual',
+          dispatcher,
         },
         CONNECT_TIMEOUT,
         READ_TIMEOUT
@@ -154,11 +187,10 @@ export async function fetchHeaders(inputUrl: string): Promise<FetchResult> {
           throw new FetchError('Invalid redirect URL', 'INVALID_URL');
         }
 
-        assertPublicHost(redirectUrl);
-        const redirectIPs = await resolveHostname(redirectUrl.hostname);
-        for (const ip of redirectIPs) {
-          validateIP(ip, currentUrl);
+        if (redirectUrl.protocol !== 'http:' && redirectUrl.protocol !== 'https:') {
+          throw new FetchError('Only HTTP/HTTPS protocols allowed', 'INVALID_URL');
         }
+        assertPublicHost(redirectUrl);
 
         currentUrl = redirectUrl.toString();
         continue;

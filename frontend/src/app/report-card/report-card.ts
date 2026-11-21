@@ -34,6 +34,12 @@ export class ReportCardComponent implements OnInit {
   selected: string | null = null;
   reInspecting = false;
 
+  /** Public share link state: absent until a token is minted. */
+  shareUrl: string | null = null;
+  sharing = false;
+  shareError: string | null = null;
+  shareCopied = false;
+
   ngOnInit(): void {
     // Priority 1: Check navigation state (from scan form)
     const stateResult = (history.state as { result?: ScanResult })?.result;
@@ -105,5 +111,66 @@ export class ReportCardComponent implements OnInit {
 
   goBack(): void {
     this.router.navigate(['/']);
+  }
+
+  /** Accounts only: a scan exists to share once it has been saved. */
+  get canShare(): boolean {
+    return Boolean(this.result?._id) && this.auth.isAuthenticated();
+  }
+
+  createShare(): void {
+    const id = this.result?._id;
+    if (!id || this.sharing) return;
+
+    this.sharing = true;
+    this.shareError = null;
+    this.api.createShare(id).subscribe({
+      next: (res) => {
+        this.shareUrl = res.shareUrl;
+        this.sharing = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.shareError = err.error?.error || 'Failed to create share link';
+        this.sharing = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  revokeShare(): void {
+    const id = this.result?._id;
+    if (!id || this.sharing) return;
+
+    this.sharing = true;
+    this.shareError = null;
+    this.api.revokeShare(id).subscribe({
+      next: () => {
+        this.shareUrl = null;
+        this.sharing = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.shareError = err.error?.error || 'Failed to revoke share link';
+        this.sharing = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  copyShare(): void {
+    if (!this.shareUrl) return;
+
+    void navigator.clipboard
+      .writeText(this.shareUrl)
+      .then(() => {
+        this.shareCopied = true;
+        this.cdr.markForCheck();
+      })
+      .catch(() => {
+        // Clipboard is blocked (insecure context, or denied). The link is
+        // visible in the readonly input, so selection by hand still works.
+        this.cdr.markForCheck();
+      });
   }
 }

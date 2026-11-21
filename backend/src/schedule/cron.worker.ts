@@ -1,61 +1,38 @@
-import { connectDB, getDB } from '../db/mongo.js';
+import { getDB } from '../db/mongo.js';
 import { getDueSchedules, updateScheduleAfterRun, calculateNextRun } from './schedule.service.js';
 import { scanUrl } from '../scan/scan.service.js';
 import { saveScan } from '../history/history.service.js';
 import { logger } from '../utils/logger.js';
 
-const CRON_INTERVAL_MS = 60_000; // Check every minute
+const CRON_INTERVAL_MS = 60_000;
 
-let shuttingDown = false;
+/** Auto-deactivate a schedule after this many consecutive scan failures. */
+const MAX_CONSECUTIVE_FAILURES = 5;
 
-process.on('SIGTERM', () => {
-  logger.info('SIGTERM received, shutting down gracefully');
-  shuttingDown = true;
-});
+export interface CronWorker {
+  stop(): void;
+}
 
-process.on('SIGINT', () => {
-  logger.info('SIGINT received, shutting down gracefully');
-  shuttingDown = true;
-});
+export function startCronWorker(intervalMs = CRON_INTERVAL_MS): CronWorker {
+  let running = false;
+  let stopped = false;
 
-process.on('beforeExit', async () => {
-  logger.info('Process exiting, closing DB connection');
-  const { closeDB } = await import('../db/mongo.js');
-  await closeDB();
-});
-
-async function runCron(): Promise<void> {
-  logger.info('Cron worker started');
-
-  try {
-    await connectDB();
-    logger.info('Connected to MongoDB');
-  } catch (err) {
-    // shortcut: no DB means no schedulable scans; log it and keep serving
-    // the rest of the API instead of taking the whole process down.
-    logger.warn('Cron worker idle: no MongoDB', { error: (err as Error).message });
-    return;
-  }
-
-  setInterval(async () => {
-    if (shuttingDown) {
-      logger.info('Shutting down, stopping cron interval');
-      return;
-    }
+  const run = async (): Promise<void> => {
+    if (running || stopped) return;
+    running = true;
 
     try {
       const dueSchedules = await getDueSchedules();
-
-      if (dueSchedules.length === 0) {
-        return;
-      }
+      if (dueSchedules.length === 0) return;
 
       logger.info(`Found ${dueSchedules.length} due schedule(s)`);
 
       for (const schedule of dueSchedules) {
-        if (shuttingDown) break;
+        if (stopped) break;
+        if (!schedule._id) continue;
 
-        // Atomically claim the schedule to prevent duplicate runs
+        // Atomically advance the schedule before scanning so another worker
+        // cannot claim the same run while this one is still in progress.
         const claimed = await getDB()
           .collection('scheduled_scans')
           .findOneAndUpdate(
@@ -68,8 +45,6 @@ async function runCron(): Promise<void> {
           logger.info(`Schedule ${schedule._id} already claimed by another worker`);
           continue;
         }
-
-        if (!schedule._id) continue;
 
         try {
           logger.info(`Running scheduled scan for ${schedule.url} (schedule: ${schedule._id})`);
@@ -93,17 +68,43 @@ async function runCron(): Promise<void> {
           );
         } catch (err) {
           logger.error(`Error running scheduled scan ${schedule._id}`, { error: err });
+
+          // Track consecutive failures; auto-deactivate after MAX_CONSECUTIVE_FAILURES
+          // so a broken schedule doesn't fail silently forever.
+          const existing = schedule.failureCount ?? 0;
+          const nextFailure = existing + 1;
+          const update: { $set: { failureCount: number; updatedAt: Date; isActive?: boolean } } = {
+            $set: { failureCount: nextFailure, updatedAt: new Date() },
+          };
+          if (nextFailure >= MAX_CONSECUTIVE_FAILURES) {
+            update.$set.isActive = false;
+          }
+          await getDB().collection('scheduled_scans').updateOne({ _id: schedule._id }, update);
+          if (nextFailure >= MAX_CONSECUTIVE_FAILURES) {
+            logger.warn(
+              `Schedule ${schedule._id} deactivated after ${nextFailure} consecutive failures`
+            );
+          }
         }
       }
     } catch (err) {
+      // Mongo may still be starting. Keep the interval alive and retry later.
       logger.error('Error in cron worker', { error: err });
+    } finally {
+      running = false;
     }
-  }, CRON_INTERVAL_MS);
+  };
 
-  logger.info(`Cron worker running (interval: ${CRON_INTERVAL_MS}ms)`);
+  const timer = setInterval(() => void run(), intervalMs);
+  void run();
+  logger.info(`Cron worker running (interval: ${intervalMs}ms)`);
+
+  return {
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      clearInterval(timer);
+      logger.info('Cron worker stopped');
+    },
+  };
 }
-
-runCron().catch((err) => {
-  logger.error('Failed to start cron worker', { error: err });
-  process.exit(1);
-});

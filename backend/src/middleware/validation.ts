@@ -1,17 +1,27 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 
+function parseUrl(value: string): URL | null {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+
+export const httpUrlSchema = z
+  .url('Invalid URL format')
+  .refine((value) => {
+    const url = parseUrl(value);
+    return url?.protocol === 'http:' || url?.protocol === 'https:';
+  }, 'Only HTTP/HTTPS URLs allowed')
+  .refine((value) => {
+    const url = parseUrl(value);
+    return Boolean(url && !url.username && !url.password);
+  }, 'URLs with credentials not allowed');
+
 const scanRequestSchema = z.object({
-  url: z
-    .url('Invalid URL format')
-    .refine(
-      (url) => url.startsWith('http://') || url.startsWith('https://'),
-      'Only HTTP/HTTPS URLs allowed'
-    )
-    .refine(
-      (url) => !url.includes('@') || url.split('@')[0] === url,
-      'URLs with credentials not allowed'
-    ),
+  url: httpUrlSchema,
 });
 
 export function validateScanRequest(req: Request, res: Response, next: NextFunction): void {

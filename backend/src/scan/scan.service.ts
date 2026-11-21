@@ -26,14 +26,16 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
     fetchResult = await fetchHeaders(inputUrl);
   } catch (e) {
     if (e instanceof FetchError) {
-      throw new Error(e.message, { cause: e });
+      throw e;
     }
     throw new Error('Failed to fetch headers', { cause: e });
   }
 
   const headerMap = fetchResult.headers;
 
-  const scoringResult = scoreHeaders(headerMap);
+  const scoringResult = scoreHeaders(headerMap, {
+    isHttps: new URL(fetchResult.url).protocol === 'https:',
+  });
   const grade = gradeFromScore(scoringResult.totalScore);
 
   return {

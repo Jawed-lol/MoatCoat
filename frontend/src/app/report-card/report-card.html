@@ -19,12 +19,37 @@
         </span>
         <p class="report-message">{{ result.gradeMessage }}</p>
         <div class="report-actions">
+          @if (canShare) {
+            @if (shareUrl) {
+              <button class="btn btn--sm btn--quiet" (click)="copyShare()">
+                {{ shareCopied ? 'Copied' : 'Copy link' }}
+              </button>
+              <button class="btn btn--sm btn--quiet" (click)="revokeShare()" [disabled]="sharing">
+                Revoke link
+              </button>
+            } @else {
+              <button class="btn btn--sm btn--quiet" (click)="createShare()" [disabled]="sharing">
+                {{ sharing ? 'Linking…' : 'Share' }}
+              </button>
+            }
+          }
           <button class="btn btn--sm btn--quiet" (click)="reInspect()" [disabled]="reInspecting">
             {{ reInspecting ? 'Inspecting…' : 'Re-inspect' }}
           </button>
           <button class="btn btn--sm btn--quiet" (click)="goBack()">Scan another site</button>
         </div>
       </div>
+      @if (shareUrl) {
+        <div class="report-share">
+          <label class="ref report-share-label" for="shareLink">
+            Public link &middot; anyone can read it, you can revoke it
+          </label>
+          <input id="shareLink" class="input input--ref" type="text" readonly [value]="shareUrl" />
+        </div>
+      }
+      @if (shareError) {
+        <p class="ref report-error">{{ shareError }}</p>
+      }
       @if (error) {
         <p class="ref report-error">{{ error }}</p>
       }

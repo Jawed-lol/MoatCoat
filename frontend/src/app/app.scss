@@ -65,7 +65,7 @@ main {
 }
 
 .wordmark-sub {
-  /* The ref floor is 13px (DESIGN.md:136); 11px sat under it. */
+  /* 0.8125rem = 13px, at the ref floor (DESIGN.md:136). */
   font-size: 0.8125rem;
   color: var(--slate-deep);
   text-transform: uppercase;

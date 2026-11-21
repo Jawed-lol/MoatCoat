@@ -476,7 +476,6 @@ p {
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--ink);
-  transition: width var(--transition);
 }
 
 .weight-bar--fail .weight-bar__fill {

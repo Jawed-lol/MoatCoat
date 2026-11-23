@@ -66,6 +66,7 @@ describe("IP utilities", () => {
       expect(isBlockedHostname("router.lan")).toBe(true);
       expect(isBlockedHostname("kubernetes.default.svc")).toBe(true);
       expect(isBlockedHostname("host.docker.internal")).toBe(true);
+      expect(isBlockedHostname("host.containers.internal")).toBe(true);
     });
 
     it("allows public hostnames", () => {

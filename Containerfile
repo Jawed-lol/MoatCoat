@@ -2,7 +2,7 @@
 # The database is a separate service (see compose.yaml), so this image no
 # longer bundles mongod and the app can recover from a DB restart at runtime.
 #
-#   docker compose up --build
+#   podman-compose up --build
 #   open http://localhost:3000/health
 #
 # Stage 1 builds the SPA because Angular needs Node. Stage 2 is the runtime:
@@ -56,8 +56,4 @@ RUN chown -R node:node /app
 USER node
 
 EXPOSE 3000
-# /health answers 503 until Mongo is connected, so the start period must cover a slow DB wait.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD bun -e "const r = await fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health'); process.exit(r.ok ? 0 : 1)" || exit 1
-
 ENTRYPOINT ["/usr/local/bin/container-entrypoint"]

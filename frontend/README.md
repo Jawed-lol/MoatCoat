@@ -4,17 +4,18 @@ Angular 22 frontend for [Moat Coat](https://github.com/Jawed-lol/MoatCoat), a se
 
 ## What it does
 
-- Scan any URL and get a backend-scored security header grade (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy)
+- Scan any public URL and get a backend-scored security header grade (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy)
 - View scan history with Chart.js score trends
-- Compare two scans side by side
-- Schedule recurring scans
-- Auth (register/login) with protected routes
+- Tick two history rows to compare them side by side
+- Share a scan through a revocable public link
+- Schedule recurring scans (daily, weekly, monthly)
+- Auth (register/login) with protected routes; logs out when the session expires
 
 ## Getting started
 
 ```bash
 npm install
-npm start        # dev server at http://localhost:4200
+npm start        # dev server at http://localhost:4200 (proxies /api to the backend on :3000)
 npm run build    # production build to dist/frontend
 npm test         # unit tests (Vitest)
 npm run lint     # ESLint
@@ -28,7 +29,7 @@ src/app/
   report-card/    per-scan results and grade
   history/        scan history + Chart.js trends
   compare/        side-by-side scan comparison
-  schedule/       recurring scan cron UI
+  schedule/       scheduled rescans (standing orders)
   share/          public share token view
   marketing/      landing page
   login/, register/ auth forms

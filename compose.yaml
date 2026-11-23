@@ -1,6 +1,6 @@
 # The whole website locally: the database, the API, and the built Angular SPA
 # served from the API's own origin (WEB_ROOT). One URL tests everything:
-#   docker compose up --build
+#   podman-compose up --build
 #   open http://localhost:3000/scan        # the SPA
 #   open http://localhost:3000/api-docs/   # Swagger against the same origin
 name: moatcoat
@@ -24,6 +24,7 @@ services:
   app:
     build:
       context: .
+      dockerfile: Containerfile
     depends_on:
       db:
         # src/db/mongo.ts also reconnects in the background, so ordering is an optimization.

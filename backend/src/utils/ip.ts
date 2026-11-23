@@ -23,6 +23,7 @@ const BLOCKED_HOSTNAMES = new Set([
   'metadata.azure.com',
   '169.254.169.254',
   'host.docker.internal',
+  'host.containers.internal',
   'kubernetes.default.svc',
   'kubernetes.default.svc.cluster.local',
 ]);

@@ -110,7 +110,12 @@ const swaggerDocument = {
       ScanResult: {
         type: 'object',
         properties: {
-          url: { type: 'string' },
+          url: { type: 'string', description: 'Final URL after redirects' },
+          statusCode: {
+            type: 'integer',
+            example: 200,
+            description: 'HTTP status of the graded response (live scans only)',
+          },
           scannedAt: { type: 'string', format: 'date-time' },
           grade: { type: 'string', example: 'B+' },
           score: { type: 'integer', example: 88 },
@@ -197,6 +202,10 @@ const swaggerDocument = {
           nextRunAt: { type: 'string', format: 'date-time' },
           lastRunAt: { type: 'string', format: 'date-time' },
           isActive: { type: 'boolean' },
+          failureCount: {
+            type: 'integer',
+            description: 'Consecutive failed runs; the schedule pauses itself at 5',
+          },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },
@@ -470,7 +479,7 @@ const swaggerDocument = {
     },
     '/api/compare': {
       get: {
-        summary: 'Compare two scans',
+        summary: 'Compare two of your own scans',
         security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'scanId1', in: 'query', required: true, schema: { type: 'string' } },
@@ -584,7 +593,7 @@ const swaggerDocument = {
         },
       },
       post: {
-        summary: 'Create scheduled scan',
+        summary: 'Create scheduled scan (at most 20 per account)',
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
@@ -606,6 +615,7 @@ const swaggerDocument = {
           },
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
+          '409': { $ref: '#/components/responses/Conflict' },
         },
       },
     },

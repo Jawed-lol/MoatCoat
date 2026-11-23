@@ -12,18 +12,19 @@ grade from A+ to F. Backend is Express on Bun; frontend is Angular 22.
 | `DESIGN.md` | The design system ("The Medical Inspector's Field Chart") |
 | `backend/` | Express + Bun API, port 3000 |
 | `frontend/` | Angular 22 app, port 4200 (dev) |
-| `Dockerfile` | App image: Bun API + built SPA |
+| `Containerfile` | App image: Bun API + built SPA |
 | `compose.yaml` | Full local stack: MongoDB + app |
 | `scripts/container-entrypoint.sh` | Generates JWT_SECRET if unset, then starts the API |
+| `AGENTS.md`, `docs/agents/` | Notes for coding agents: issue tracker and triage labels |
 
 ## Running it
 
 MongoDB is required for auth, history, compare, share and schedules.
 
-### With Docker (simplest)
+### With Podman (simplest)
 
 ```sh
-docker compose up --build        # http://localhost:3000
+podman-compose up --build        # http://localhost:3000
 ```
 
 The app image serves the built Angular SPA from the API's own origin
@@ -31,15 +32,15 @@ The app image serves the built Angular SPA from the API's own origin
 
 - <http://localhost:3000/scan> — the app; register an account to unlock history, compare and schedules.
 - <http://localhost:3000/api-docs/> — Swagger UI.
-- `docker compose logs -f app` — API logs.
-- `docker compose down` stops everything; `down -v` also wipes the database volume.
+- `podman-compose logs -f app` — API logs.
+- `podman-compose down` stops everything; `down -v` also wipes the database volume.
 
 `JWT_SECRET` is set to `devsecret-change-me` in `compose.yaml` so logins survive
 restarts locally. It is not a real secret.
 
 ### Development
 
-Run MongoDB (for example `docker compose up -d db`), then two processes; the
+Run MongoDB (for example `podman-compose up -d db`), then two processes; the
 frontend proxies `/api` to the backend:
 
 ```sh

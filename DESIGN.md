@@ -60,22 +60,22 @@ components:
     backgroundColor: "{colors.board}"
     textColor: "{colors.stock}"
     rounded: "{rounded.md}"
-    padding: "16px 32px"
+    padding: "8px 16px"
   button-primary-hover:
     backgroundColor: "{colors.board-edge}"
     textColor: "{colors.stock}"
     rounded: "{rounded.md}"
-    padding: "16px 32px"
+    padding: "8px 16px"
   button-alarm:
     backgroundColor: "{colors.alarm}"
     textColor: "{colors.stock}"
     rounded: "{rounded.md}"
-    padding: "16px 32px"
+    padding: "8px 16px"
   button-quiet:
     backgroundColor: "transparent"
     textColor: "{colors.ink-soft}"
     rounded: "{rounded.md}"
-    padding: "16px 32px"
+    padding: "8px 16px"
   sheet:
     backgroundColor: "{colors.stock}"
     textColor: "{colors.ink}"
@@ -96,7 +96,7 @@ components:
 
 Everything in Moat Coat is an inspection that has been filed. The screen is not a dashboard; it is a clipboard of cream stock clipped to a dark bottle-green board, ruled in ink, with the result stamped into the bottom edge like a rubber stamp on a public-health certificate. The metaphor is literal where it counts — six headers are six ruled rows, weights are bars drawn to an 8pt rule, the grade is one of three stamp inks — and stops there.
 
-The system is deliberately arid: no gradients, no glow, no decorative blobs, no icons riding headings. Density comes from rules and from the reference typeface carrying the numbers, so the eye reads a score the way it reads a certificate. Motion is nearly absent: an ink stamp settles once on arrival (280ms, 2% rotation), an erratum slip drops onto a sheet once, and nothing else animates. Everything is accessible: board-coloured selection, caret, scrollbars and focus rings are all part of the chart.
+The system is deliberately arid: no gradients, no glow, no decorative blobs, no icons riding headings. Density comes from rules and from the reference typeface carrying the numbers, so the eye reads a score the way it reads a certificate. Motion is nearly absent: an ink stamp settles once on arrival (280ms, a 1deg rotation), an erratum slip drops onto a sheet once, and controls fade their colours on hover and focus (120ms). Nothing moves or slides. Everything is accessible: board-coloured selection, caret, scrollbars and focus rings are all part of the chart.
 
 **Key Characteristics:**
 - Bottle-green board, cream clipped stock, iron-gall ink, oxblood alarm — three stamp inks and no more.
@@ -115,7 +115,7 @@ A two-part palette: a dark ground (the board) and one light sheet (the stock), w
 
 ### Secondary
 - **Slate** (#3b5964): the secondary field — secondary tags, weight bars for partial headers, the highlight under text selection. On board it lifts to a pale #8fb0ba. Its deep form (#27414b) is the masthead's lower edge.
-- **Oxblood alarm** (#9a2c22): fail stamps, missing-headers rules down a sheet's left edge, alarm slips, destructive buttons. Exactly one alarm colour; deep #7a2119 is its hover; #e07363 is where it must read on the dark board.
+- **Oxblood alarm** (#9a2c22): fail stamps, fail tags and weight bars for missing headers, field errors, destructive buttons. Exactly one alarm colour; deep #7a2119 is its hover; #e07363 is where it must read on the dark board.
 
 ### Neutral
 - **Stock** (#f4f0e6): every sheet, card and panel. The page is dark so the sheet is the only light.
@@ -148,7 +148,7 @@ A two-part palette: a dark ground (the board) and one light sheet (the stock), w
 
 ## Layout
 
-Content sits in a 1240px container, centred, with 48px vertical rhythm between major sections. The signature arrangement is the **inspection grid**: a 1fr 2fr split — the argument and the action on the left, the clipboard transcript on the right — which collapses to one column below 900px. Inside a sheet, the **ruled row** is the atomic unit: a 12rem label column, a flexible middle, and an auto-fit column for the value; rows are divided by strong rules, never by cards with gaps. Secondary grids (`grid-chart`, `grid-3`) use `repeat(auto-fit, minmax(260–300px, 1fr))` so sheets reflow to the board without a breakpoint lottery. Space is spaced 4/8/16/24/32/48 and everything is placed on that scale — no 3px, 7px or 13px nudges.
+Content sits in a 1240px container, centred, with 48px vertical rhythm between major sections. The signature arrangement is the **inspection grid**: a 1fr 2fr split — the argument and the action on the left, the clipboard transcript on the right — which collapses to one column below 900px. The inspection grid is the `.grid-chart` class. Inside a sheet, the **ruled row** is the atomic unit (the report's transcript row): a 10–14rem label column, a flexible middle for the weight bar, and auto columns for the score and tag; rows are divided by rules, never by cards with gaps. The secondary grid `.grid-3` uses `repeat(auto-fit, minmax(260px, 1fr))` so sheets reflow to the board without a breakpoint lottery. Space is spaced 4/8/16/24/32/48 and everything is placed on that scale — no 3px, 7px or 13px nudges.
 
 ## Elevation & Depth
 
@@ -165,7 +165,7 @@ Depth is flat with one exception: sheets sit on the board. Shadows exist to lift
 
 ## Shapes
 
-Everything is a rectangle. Paper is clipped square (2px); interactive controls — buttons, inputs, stamps, tags — carry a 12px radius, with 16px for the largest interactive sheet and 4px for the smallest (stamp boxes, crests). Borders are 1px rules; an alarm slip carries a 3px painted band across its top edge (oxblood), the open transcript row a slate left stripe. There are no circles except scrollbar thumbs, no masks faking organic edges, and no clipped corners.
+Everything is a rectangle. Paper is clipped square (2px); interactive controls — buttons, inputs, stamps, tags — carry a 12px radius, with 16px for the largest interactive sheet and 4px for the smallest (stamp boxes, crests). Borders are 1px rules; an erratum slip carries a 3px slate band painted across its top edge, and the hovered or open transcript row a slate left stripe. There are no circles except scrollbar thumbs, no masks faking organic edges, and no clipped corners.
 
 ## Components
 
@@ -201,7 +201,7 @@ A reference-weight label in the mono face: pass is ink-green, mid is ink, fail i
 The masthead is a strip of stock clipped to the board top edge, with the wordmark (a 1.5px ruled window device — the moat/coat grid), and routes in condensed display uppercase. Current route is marked by a rule, not by a coloured underline. The colophon repeats the strip at the foot, in reference type, with the server-scoring promise.
 
 ### The erratum slip
-A note that interrupts a finished sheet — the share-expiry warning, the demo-data disclaimer. Raised stock, a 3px slate band painted across the top edge (oxblood when an alarm), 220ms drop, padding 24px.
+A note that interrupts a finished sheet — the report card's citation-and-fix slip for the open header row, and the landing page's demo-data disclaimer. Raised stock, a 3px slate band painted across the top edge, 220ms drop, padding 24px.
 
 ## Do's and Don'ts
 
@@ -215,6 +215,6 @@ A note that interrupts a finished sheet — the share-expiry warning, the demo-d
 - **Don't** use a gradient, a glow, an accent blob, or a decorative image. The sheet carries the page.
 - **Don't** use pill buttons, emoji icons, icon-plus-heading card grids, or spaced-out uppercase eyebrows.
 - **Don't** use a system display face as the display voice, Inter, or near-black-plus-neon.
-- **Don't** animate anything but the stamp settle and the slip drop. Nothing slides in.
+- **Don't** animate anything but the stamp settle, the slip drop and the 120ms colour fade on controls. Nothing slides in.
 - **Don't** mark a card with a thick coloured side edge; status belongs in the tag, the bar, and the stamp.
 - **Don't** let a rounded surface hold data rows — paper is clipped square; only controls round.

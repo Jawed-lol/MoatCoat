@@ -11,17 +11,10 @@ backend/dist/
 
 .git/
 .gitignore
-.impeccable/
-.claude/
-.scratch/
-.venv/
 
 *.log
 *.tsbuildinfo
-coverage/
-.nyc_output/
 
 # Local-only files.
 .env
 .env.*
-.claude/skills/

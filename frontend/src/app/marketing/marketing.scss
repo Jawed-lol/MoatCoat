@@ -31,11 +31,6 @@
   color: var(--slate-on-board);
 }
 
-.rail-item--aside {
-  color: var(--stock);
-  opacity: 0.6;
-}
-
 /* Two columns: the argument (left third) and the clipboard (right two thirds). */
 .inspection-grid {
   display: grid;

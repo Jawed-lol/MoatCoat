@@ -54,6 +54,22 @@ const swaggerDocument = {
           },
         },
       },
+      Unauthorized: {
+        description: 'Missing, invalid or expired token',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
+      NotFound: {
+        description: 'Not found',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
+      Conflict: {
+        description: 'Already exists or limit reached',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
+      BadGateway: {
+        description: 'The target site could not be reached',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
       RateLimited: {
         description: 'Too many requests: 100 requests/minute per IP',
         headers: {
@@ -472,7 +488,6 @@ const swaggerDocument = {
           },
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
-          '403': { $ref: '#/components/responses/Forbidden' },
           '404': { $ref: '#/components/responses/NotFound' },
         },
       },
@@ -666,64 +681,6 @@ const swaggerDocument = {
           },
           '401': { $ref: '#/components/responses/Unauthorized' },
           '404': { $ref: '#/components/responses/NotFound' },
-        },
-      },
-    },
-  },
-  responses: {
-    BadRequest: {
-      description: 'Bad request',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    Unauthorized: {
-      description: 'Unauthorized',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    Forbidden: {
-      description: 'Forbidden',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    NotFound: {
-      description: 'Not found',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    Conflict: {
-      description: 'Conflict',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    RateLimited: {
-      description: 'Rate limited',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    BadGateway: {
-      description: 'Bad gateway',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
         },
       },
     },

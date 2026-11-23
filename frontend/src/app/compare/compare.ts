@@ -82,6 +82,6 @@ export class CompareComponent implements OnInit {
 
   /** Which way the grade moved, for the ruled difference sheet. */
   deltaDirection(delta: number): string {
-    return delta < 0 ? 'down' : 'up';
+    return delta < 0 ? 'down' : delta > 0 ? 'up' : 'flat';
   }
 }

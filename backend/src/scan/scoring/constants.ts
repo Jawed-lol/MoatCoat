@@ -35,14 +35,9 @@ export interface HeaderResult {
   fix: string;
 }
 
-export interface ScoringBreakdown {
-  [key: string]: HeaderEvaluation;
-}
-
 export interface ScoreResult {
   totalScore: number;
   maxScore: number;
-  breakdown: ScoringBreakdown;
   headers: HeaderResult[];
 }
 
@@ -93,7 +88,7 @@ export const GRADE_MESSAGES: Readonly<Record<string, string>> = {
   B: 'Workable, with room to improve on the heavier headers.',
   'B-': 'Mixed posture — the weak headers are the heavy ones.',
   'C+': 'Average — several headers need attention, CSP first.',
-  C: 'Below the mark — more than one header is missing outright.',
+  C: 'Below the mark — a heavy header is weak or one is missing outright.',
   'C-': 'Below the mark — fix the missing headers, then revisit.',
   'D+': 'Weak — the highest-weighted headers are carrying the loss.',
   D: 'Weak — most of the weight is being lost on missing headers.',

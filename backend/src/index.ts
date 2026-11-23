@@ -1,4 +1,5 @@
 import express from 'express';
+import { ObjectId } from 'mongodb';
 import helmet from 'helmet';
 import cors from 'cors';
 import { connectDB, closeDB, isDBHealthy } from './db/mongo.js';
@@ -45,8 +46,25 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
+
+// Serve the built Angular SPA from the same origin when WEB_ROOT is set (the
+// container). The frontend calls `/api/...` relatively, so one process can
+// host both. Unset leaves the API-only dev behaviour untouched. Mounted before
+// the rate limit so a page's JS chunks and fonts don't spend the scan budget;
+// its fallback route never matches /api, /health or /api-docs.
+const webRoot = process.env.WEB_ROOT;
+if (webRoot) {
+  mountSpa(app, webRoot);
+}
+
 app.use(express.json({ limit: '1mb' }));
 app.use(rateLimit);
+
+// Every `:id` route takes a Mongo ObjectId: a malformed one is a missing record, not a crash.
+app.param('id', (_req, res, next, id: string) => {
+  if (ObjectId.isValid(id)) next();
+  else res.status(404).json({ error: 'Not found' });
+});
 
 // Health check
 app.get('/health', async (_req, res) => {
@@ -93,6 +111,12 @@ app.use(
     res: express.Response,
     _next: express.NextFunction
   ): void => {
+    // body-parser errors (bad JSON 400, too large 413) carry their own client status.
+    const status = (err as { status?: number }).status;
+    if (status && status >= 400 && status < 500) {
+      res.status(status).json({ error: (err as Error).message });
+      return;
+    }
     logger.error('Unhandled error', { error: err });
     res.status(500).json({ error: 'Internal server error' });
   }
@@ -100,14 +124,6 @@ app.use(
 
 // Setup Swagger UI
 setupSwagger(app);
-
-// Serve the built Angular SPA from the same origin when WEB_ROOT is set (the
-// container). The frontend calls `/api/...` relatively, so one process can
-// host both. Unset leaves the API-only dev behaviour untouched.
-const webRoot = process.env.WEB_ROOT;
-if (webRoot) {
-  mountSpa(app, webRoot);
-}
 
 // Connect to DB and start server
 // The listener starts immediately and never waits on Mongo: with a late or

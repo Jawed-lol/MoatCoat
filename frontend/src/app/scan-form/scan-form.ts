@@ -26,6 +26,17 @@ export class ScanFormComponent {
   loading = false;
   error: string | null = null;
 
+  constructor() {
+    // The landing page's "Inspect this site" hands its URL over: run it, don't ask twice.
+    const url = (history.state as { url?: string } | null)?.url;
+    if (url) {
+      // Consume it, or pressing Back from the result would re-run the scan and trap the user.
+      history.replaceState({ ...history.state, url: undefined }, '');
+      this.scanForm.setValue({ url });
+      this.onSubmit();
+    }
+  }
+
   onSubmit(): void {
     if (this.scanForm.invalid) {
       this.scanForm.markAllAsTouched();

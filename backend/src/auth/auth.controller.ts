@@ -24,12 +24,15 @@ export async function registerController(req: Request, res: Response): Promise<v
     const { user, tokens } = await registerUser(result.data.email, result.data.password);
     res.status(201).json({ user, ...tokens });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Registration failed';
-    if (message === 'Email already registered') {
-      res.status(409).json({ error: message });
+    // 11000 is the unique email index catching two registrations racing the existence check.
+    if (
+      (e instanceof Error && e.message === 'Email already registered') ||
+      (e as { code?: number }).code === 11000
+    ) {
+      res.status(409).json({ error: 'Email already registered' });
       return;
     }
-    res.status(500).json({ error: message });
+    res.status(500).json({ error: 'Registration failed' });
   }
 }
 
@@ -44,12 +47,11 @@ export async function loginController(req: Request, res: Response): Promise<void
     const { user, tokens } = await loginUser(result.data.email, result.data.password);
     res.status(200).json({ user, ...tokens });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Login failed';
-    if (message === 'Invalid credentials') {
-      res.status(401).json({ error: message });
+    if (e instanceof Error && e.message === 'Invalid credentials') {
+      res.status(401).json({ error: e.message });
       return;
     }
-    res.status(500).json({ error: message });
+    res.status(500).json({ error: 'Login failed' });
   }
 }
 

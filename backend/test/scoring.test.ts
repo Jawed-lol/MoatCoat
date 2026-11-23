@@ -2,6 +2,9 @@ import { describe, it, expect } from "bun:test";
 import { SCORED_HEADERS, GRADE_BOUNDARIES, GRADE_MESSAGES } from "../src/scan/scoring/constants";
 import { scoreHeaders, gradeFromScore } from "../src/scan/scoring/scoring";
 
+const header = (result: ReturnType<typeof scoreHeaders>, name: string) =>
+  result.headers.find((h) => h.name === name)!;
+
 describe("scoring constants", () => {
   it("has correct weights summing to 100", () => {
     const sum = SCORED_HEADERS.reduce((total, rule) => total + rule.weight, 0);
@@ -32,8 +35,8 @@ describe("scoring functions", () => {
     const result = scoreHeaders(headers, { isHttps: true });
     expect(result.totalScore).toBe(100);
     expect(result.maxScore).toBe(100);
-    expect(result.breakdown["Content-Security-Policy"].score).toBe(30);
-    expect(result.breakdown["Strict-Transport-Security"].score).toBe(25);
+    expect(header(result, "Content-Security-Policy").score).toBe(30);
+    expect(header(result, "Strict-Transport-Security").score).toBe(25);
   });
 
   it("scoreHeaders returns correct total for all missing", () => {
@@ -55,8 +58,8 @@ describe("scoring functions", () => {
       { isHttps: false }
     );
 
-    expect(result.breakdown["Strict-Transport-Security"].score).toBe(0);
-    expect(result.breakdown["Strict-Transport-Security"].explanation).toContain("HTTP");
+    expect(header(result, "Strict-Transport-Security").score).toBe(0);
+    expect(header(result, "Strict-Transport-Security").explanation).toContain("HTTP");
   });
 
   it("does not award full Permissions-Policy credit for harmless features", () => {
@@ -64,7 +67,7 @@ describe("scoring functions", () => {
       "Permissions-Policy": "fullscreen=(), picture-in-picture=(), autoplay=()"
     });
 
-    expect(result.breakdown["Permissions-Policy"].score).toBe(0);
+    expect(header(result, "Permissions-Policy").score).toBe(0);
   });
 
   it("does not treat subdomain wildcard *.example.com as a CSP wildcard", () => {
@@ -75,7 +78,7 @@ describe("scoring functions", () => {
 
     // Should be full score (30/30) because *.example.com is a legitimate subdomain wildcard,
     // not a bare * source expression.
-    expect(result.breakdown["Content-Security-Policy"].score).toBe(30);
+    expect(header(result, "Content-Security-Policy").score).toBe(30);
   });
 
   it("treats bare * source expression as a CSP wildcard", () => {
@@ -85,7 +88,7 @@ describe("scoring functions", () => {
     );
 
     // Bare * is a real wildcard → partial score (partialScore for CSP weight 30 is 15)
-    expect(result.breakdown["Content-Security-Policy"].status).toBe("partial");
+    expect(header(result, "Content-Security-Policy").status).toBe("partial");
   });
 
   it("does not treat nonce/hash values containing * as wildcards", () => {
@@ -95,7 +98,7 @@ describe("scoring functions", () => {
     );
 
     // * inside a nonce string should NOT trigger wildcard penalty
-    expect(result.breakdown["Content-Security-Policy"].status).toBe("full");
+    expect(header(result, "Content-Security-Policy").status).toBe("full");
   });
 
   it("gradeFromScore returns correct letter grades", () => {
@@ -125,5 +128,31 @@ describe("scoring functions", () => {
     expect(gradeFromScore(60)).toBe("D-");
     expect(gradeFromScore(59)).toBe("F");
     expect(gradeFromScore(0)).toBe("F");
+  });
+});
+describe("scoring edge cases", () => {
+  const score = (name: string, value: string) => header(scoreHeaders({ [name]: value }, { isHttps: true }), name);
+
+  it("counts duplicated XFO and XCTO values joined by a proxy", () => {
+    expect(score("X-Frame-Options", "SAMEORIGIN, SAMEORIGIN").status).toBe("full");
+    expect(score("X-Content-Type-Options", "nosniff, nosniff").status).toBe("full");
+    expect(score("X-Frame-Options", "DENY, SAMEORIGIN").status).toBe("partial");
+  });
+
+  it("treats same-origin and strict-origin as full Referrer-Policy", () => {
+    expect(score("Referrer-Policy", "same-origin").status).toBe("full");
+    expect(score("Referrer-Policy", "strict-origin").status).toBe("full");
+  });
+
+  it("reads Referrer-Policy fallbacks the way browsers do: last known value wins", () => {
+    expect(score("Referrer-Policy", "no-referrer, unsafe-url").status).toBe("zero");
+    expect(score("Referrer-Policy", "unsafe-url, made-up-policy, same-origin").status).toBe("full");
+    expect(score("Referrer-Policy", "constructor").explanation).toContain("unrecognized");
+  });
+
+  it("lets default-src stand in for a missing script-src and object-src", () => {
+    expect(score("Content-Security-Policy", "default-src 'self'; object-src 'none'").status).toBe("full");
+    expect(score("Content-Security-Policy", "default-src 'none'; script-src 'self'").status).toBe("full");
+    expect(score("Content-Security-Policy", "default-src 'self'").status).toBe("partial");
   });
 });

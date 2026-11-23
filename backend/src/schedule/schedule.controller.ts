@@ -7,6 +7,7 @@ import {
   getScheduleById,
   updateSchedule,
   deleteSchedule,
+  MAX_SCHEDULES_PER_USER,
 } from './schedule.service.js';
 
 export async function createScheduleController(req: AuthRequest, res: Response): Promise<void> {
@@ -31,7 +32,11 @@ export async function createScheduleController(req: AuthRequest, res: Response):
       frequency,
     });
     res.status(201).json(schedule);
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && e.message === 'Schedule limit reached') {
+      res.status(409).json({ error: `Limit of ${MAX_SCHEDULES_PER_USER} schedules reached` });
+      return;
+    }
     res.status(500).json({ error: 'Failed to create schedule' });
   }
 }

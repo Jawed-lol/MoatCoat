@@ -32,6 +32,11 @@
   opacity: 0.82;
 }
 
+.compare-sub a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .compare-body {
   grid-template-columns: 1fr 2fr;
   align-items: start;

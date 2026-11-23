@@ -195,7 +195,7 @@ A grade band, rotated −2deg, uppercase condensed display, a 2px border in its 
 A reference-weight label in the mono face: pass is ink-green, mid is ink, fail is oxblood, secondary info is slate. Tags mark status, never importance — no pill-rarity badges, no "NEW".
 
 ### Weight bars
-10px tall, 1px strong-rule border, raised-shade track; the fill is the header's own ink by status (pass/mid/fail) and animates width over 200ms on load. This is the only transition on the page besides the stamp.
+10px tall, 1px strong-rule border, raised-shade track; the fill is the header's own ink by status (pass/mid/fail) and is drawn at its final width — no width animation.
 
 ### Navigation
 The masthead is a strip of stock clipped to the board top edge, with the wordmark (a 1.5px ruled window device — the moat/coat grid), and routes in condensed display uppercase. Current route is marked by a rule, not by a coloured underline. The colophon repeats the strip at the foot, in reference type, with the server-scoring promise.
@@ -215,6 +215,6 @@ A note that interrupts a finished sheet — the share-expiry warning, the demo-d
 - **Don't** use a gradient, a glow, an accent blob, or a decorative image. The sheet carries the page.
 - **Don't** use pill buttons, emoji icons, icon-plus-heading card grids, or spaced-out uppercase eyebrows.
 - **Don't** use a system display face as the display voice, Inter, or near-black-plus-neon.
-- **Don't** animate anything but the stamp settle, the slip drop, and the weight bar's width. Nothing slides in.
+- **Don't** animate anything but the stamp settle and the slip drop. Nothing slides in.
 - **Don't** mark a card with a thick coloured side edge; status belongs in the tag, the bar, and the stamp.
 - **Don't** let a rounded surface hold data rows — paper is clipped square; only controls round.

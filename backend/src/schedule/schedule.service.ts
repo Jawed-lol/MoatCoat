@@ -9,6 +9,9 @@ import {
 
 const COLLECTION = 'scheduled_scans';
 
+/** Each schedule makes the server hit a third-party site, so an account gets a bounded number. */
+export const MAX_SCHEDULES_PER_USER = 20;
+
 function schedulesCollection() {
   return getDB().collection<ScheduledScan>(COLLECTION);
 }
@@ -18,6 +21,12 @@ export async function createSchedule(
   data: { url: string; frequency: ScheduleFrequency }
 ): Promise<ScheduledScan> {
   const schedules = schedulesCollection();
+  // shortcut: count-then-insert can overshoot by a few under parallel requests; fine at one user's pace.
+  if (
+    (await schedules.countDocuments({ userId: new ObjectId(userId) })) >= MAX_SCHEDULES_PER_USER
+  ) {
+    throw new Error('Schedule limit reached');
+  }
   const now = new Date();
   const nextRunAt = calculateNextRun(new Date(), data.frequency);
 
@@ -89,6 +98,8 @@ export async function updateSchedule(
   }
   if (typeof data.isActive === 'boolean') {
     update.isActive = data.isActive;
+    // Turning a schedule back on gives it a fresh run of failures before auto-deactivation.
+    if (data.isActive) update.failureCount = 0;
   }
 
   const result = await schedules.findOneAndUpdate(
@@ -126,6 +137,7 @@ export async function updateScheduleAfterRun(scheduleId: ObjectId): Promise<void
       $set: {
         lastRunAt: now,
         updatedAt: now,
+        failureCount: 0,
       },
     }
   );

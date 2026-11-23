@@ -47,6 +47,12 @@
           <input id="shareLink" class="input input--ref" type="text" readonly [value]="shareUrl" />
         </div>
       }
+      @if (gradedErrorPage) {
+        <p class="ref report-error">
+          The site answered HTTP {{ result.statusCode }}, so this grades that error response. Its
+          headers may differ from your real pages.
+        </p>
+      }
       @if (shareError) {
         <p class="ref report-error">{{ shareError }}</p>
       }

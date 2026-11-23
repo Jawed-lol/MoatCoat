@@ -44,7 +44,7 @@ export class ReportCardComponent implements OnInit {
     // Priority 1: Check navigation state (from scan form)
     const stateResult = (history.state as { result?: ScanResult })?.result;
     if (stateResult) {
-      this.result = stateResult;
+      this.setResult(stateResult);
       return;
     }
 
@@ -66,7 +66,7 @@ export class ReportCardComponent implements OnInit {
 
     this.api.getScanById(id).subscribe({
       next: (scan: ScanResult) => {
-        this.result = scan;
+        this.setResult(scan);
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -76,6 +76,24 @@ export class ReportCardComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** A new result carries its own share state: never show the previous scan's link. */
+  private setResult(result: ScanResult): void {
+    this.result = result;
+    this.shareUrl = result.isPublic && result.shareToken ? this.linkFor(result.shareToken) : null;
+    this.shareCopied = false;
+    this.shareError = null;
+  }
+
+  private linkFor(token: string): string {
+    return `${location.origin}/share/${token}`;
+  }
+
+  /** A non-2xx response was graded: say so, its headers may not be the site's. */
+  get gradedErrorPage(): boolean {
+    const code = this.result?.statusCode;
+    return code !== undefined && (code < 200 || code >= 300);
   }
 
   /** Opening a row's slip; clicking the same row closes it. */
@@ -96,7 +114,7 @@ export class ReportCardComponent implements OnInit {
 
     this.scanService.scan({ url: this.result.url }, this.auth.getAuthHeaders()).subscribe({
       next: (result) => {
-        this.result = result;
+        this.setResult(result);
         this.reInspecting = false;
         this.selected = null;
         this.cdr.markForCheck();
@@ -126,7 +144,7 @@ export class ReportCardComponent implements OnInit {
     this.shareError = null;
     this.api.createShare(id).subscribe({
       next: (res) => {
-        this.shareUrl = res.shareUrl;
+        this.shareUrl = this.linkFor(res.shareToken);
         this.sharing = false;
         this.cdr.markForCheck();
       },

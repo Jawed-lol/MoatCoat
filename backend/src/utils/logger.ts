@@ -22,8 +22,10 @@ function writeEntry(entry: LogEntry): void {
   const output = JSON.stringify(entry);
   if (entry.level === 'error') {
     console.error(output);
-  } else if (!isProduction || entry.level === 'warn') {
-    console[entry.level](output);
+  } else if (entry.level === 'warn') {
+    console.warn(output);
+  } else if (!isProduction) {
+    console.log(output);
   }
 }
 

@@ -3,7 +3,10 @@
   <header class="compare-head">
     <a class="compare-back ref target-min" routerLink="/history">&larr; History</a>
     <h1>Comparison</h1>
-    <p class="compare-sub">Put two inspections of the same site beside each other.</p>
+    <p class="compare-sub">
+      Put two inspections of the same site beside each other. Tick two rows in the
+      <a routerLink="/history">history</a> to fill this in.
+    </p>
   </header>
 
   <div class="compare-body grid-chart">
@@ -86,12 +89,16 @@
         <div class="sheet delta-sheet">
           <h2 class="sheet-heading">Difference</h2>
           <div class="delta-line">
-            <span class="delta-stamp ref">{{ result.diff.gradeDelta }}</span>
+            <span class="delta-stamp ref">{{ result.diff.gradeDelta }} grade steps</span>
             <span class="delta-score">
               {{ getDeltaSign(result.diff.scoreDelta) }}{{ result.diff.scoreDelta }} points
             </span>
             <p class="hint delta-note">
-              The grade moved {{ deltaDirection(result.diff.scoreDelta) }}.
+              @if (result.diff.scoreDelta === 0) {
+                The score did not move.
+              } @else {
+                The score moved {{ deltaDirection(result.diff.scoreDelta) }}.
+              }
             </p>
           </div>
         </div>
@@ -111,11 +118,15 @@
               @for (header of result.diff.headers; track header.name) {
                 <tr>
                   <td class="header-name">{{ formatHeaderName(header.name) }}</td>
-                  <td [class]="'tag tag--' + statusClass(header.scan1.status)">
-                    {{ header.scan1.status | titlecase }} ({{ header.scan1.score }})
+                  <td>
+                    <span [class]="'tag tag--' + statusClass(header.scan1.status)"
+                      >{{ header.scan1.status | titlecase }} ({{ header.scan1.score }})</span
+                    >
                   </td>
-                  <td [class]="'tag tag--' + statusClass(header.scan2.status)">
-                    {{ header.scan2.status | titlecase }} ({{ header.scan2.score }})
+                  <td>
+                    <span [class]="'tag tag--' + statusClass(header.scan2.status)"
+                      >{{ header.scan2.status | titlecase }} ({{ header.scan2.score }})</span
+                    >
                   </td>
                   <td
                     class="delta-cell"

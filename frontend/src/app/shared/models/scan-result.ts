@@ -12,6 +12,8 @@ export interface HeaderResult {
 export interface ScanResult {
   _id?: string;
   url: string;
+  /** Live scans only: the HTTP status of the graded response. */
+  statusCode?: number;
   scannedAt: string;
   grade: string;
   score: number;
@@ -19,6 +21,7 @@ export interface ScanResult {
   headers: HeaderResult[];
   gradeMessage: string;
   isPublic?: boolean;
+  shareToken?: string;
   isShared?: boolean;
 }
 

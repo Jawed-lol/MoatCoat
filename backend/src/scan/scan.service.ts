@@ -1,8 +1,10 @@
-import { fetchHeaders, FetchError } from './fetch.service.js';
+import { fetchHeaders } from './fetch.service.js';
 import { scoreHeaders, gradeFromScore, getGradeMessage } from './scoring/scoring.js';
 
 export interface ScanResult {
   url: string;
+  /** HTTP status of the graded response; non-2xx means an error page was graded. */
+  statusCode: number;
   scannedAt: string;
   grade: string;
   score: number;
@@ -21,16 +23,7 @@ export interface ScanResult {
 }
 
 export async function scanUrl(inputUrl: string): Promise<ScanResult> {
-  let fetchResult;
-  try {
-    fetchResult = await fetchHeaders(inputUrl);
-  } catch (e) {
-    if (e instanceof FetchError) {
-      throw e;
-    }
-    throw new Error('Failed to fetch headers', { cause: e });
-  }
-
+  const fetchResult = await fetchHeaders(inputUrl);
   const headerMap = fetchResult.headers;
 
   const scoringResult = scoreHeaders(headerMap, {
@@ -40,6 +33,7 @@ export async function scanUrl(inputUrl: string): Promise<ScanResult> {
 
   return {
     url: fetchResult.url,
+    statusCode: fetchResult.statusCode,
     scannedAt: new Date().toISOString(),
     grade,
     score: scoringResult.totalScore,

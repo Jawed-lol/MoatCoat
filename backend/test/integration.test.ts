@@ -188,11 +188,10 @@ describe("Compare authorization", () => {
       .get(`/api/compare?scanId1=${otherScanId}&scanId2=${ownerScanId}`)
       .set("Authorization", `Bearer ${otherToken}`);
 
-    expect(res.status).toBe(403);
-    expect(res.body.error).toBe("Cannot compare scans you don't own");
+    expect(res.status).toBe(404);
   });
 
-  it("allows comparison when both scans are public", async () => {
+  it("does not expose another user's shared scan by ID (the share token is the only key)", async () => {
     for (const scanId of [ownerScanId, otherScanId]) {
       const share = await request(app)
         .post(`/api/scans/${scanId}/share`)
@@ -204,7 +203,14 @@ describe("Compare authorization", () => {
       .get(`/api/compare?scanId1=${ownerScanId}&scanId2=${otherScanId}`)
       .set("Authorization", `Bearer ${otherToken}`);
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(404);
+  });
+
+  it("answers 404, not 500, for a malformed scan ID", async () => {
+    const res = await request(app)
+      .get(`/api/compare?scanId1=nope&scanId2=${ownerScanId}`)
+      .set("Authorization", `Bearer ${ownerToken}`);
+    expect(res.status).toBe(404);
   });
 });
 
@@ -268,6 +274,16 @@ describe("Share endpoints", () => {
       .set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
+  });
+
+  it("keeps the same link when a shared scan is shared again", async () => {
+    const first = await request(app)
+      .post(`/api/scans/${scanId}/share`)
+      .set("Authorization", `Bearer ${token}`);
+    const second = await request(app)
+      .post(`/api/scans/${scanId}/share`)
+      .set("Authorization", `Bearer ${token}`);
+    expect(second.body.shareToken).toBe(first.body.shareToken);
   });
 
   it("returns 404 for revoked share link", async () => {
@@ -463,17 +479,77 @@ describe("History chart URLs", () => {
 });
 
 describe("Rate limiting", () => {
-  it("falls back to memory when Redis is unavailable", async () => {
-    const previousRedisUrl = process.env.REDIS_URL;
-    process.env.REDIS_URL = "redis://127.0.0.1:1";
+  it("sends rate-limit headers on API responses", async () => {
+    const res = await request(app).get("/api/auth/me");
+    expect(res.status).toBe(401);
+    expect(res.headers["x-ratelimit-limit"]).toBeDefined();
+  });
+});
+describe("Bad input gets a client error, not a 500", () => {
+  it("answers 400 to a malformed JSON body", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .set("Content-Type", "application/json")
+      .send('{"email": ');
+    expect(res.status).toBe(400);
+  });
 
-    try {
-      const res = await request(app).get("/api/auth/me");
-      expect(res.status).toBe(401);
-      expect(res.headers["x-ratelimit-limit"]).toBeDefined();
-    } finally {
-      if (previousRedisUrl === undefined) delete process.env.REDIS_URL;
-      else process.env.REDIS_URL = previousRedisUrl;
-    }
+  it("answers 404 to a malformed :id", async () => {
+    const reg = await request(app)
+      .post("/api/auth/register")
+      .send({ email: "bad-id@example.com", password: "password123" });
+    const res = await request(app)
+      .get("/api/history/not-an-id")
+      .set("Authorization", `Bearer ${reg.body.accessToken}`);
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("Schedule limits and failure tracking", () => {
+  it("refuses a schedule past the per-account cap", async () => {
+    const { MAX_SCHEDULES_PER_USER } = await import("../src/schedule/schedule.service.js");
+    const reg = await request(app)
+      .post("/api/auth/register")
+      .send({ email: "schedule-cap@example.com", password: "password123" });
+    const db = client.db("test");
+    await db.collection("scheduled_scans").insertMany(
+      Array.from({ length: MAX_SCHEDULES_PER_USER }, () => ({
+        userId: new ObjectId(reg.body.user.id),
+        url: "https://example.com",
+        frequency: "daily",
+        nextRunAt: new Date(Date.now() + 86_400_000),
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }))
+    );
+    const res = await request(app)
+      .post("/api/schedules")
+      .send({ url: "https://example.com", frequency: "daily" })
+      .set("Authorization", `Bearer ${reg.body.accessToken}`);
+    expect(res.status).toBe(409);
+  });
+
+  it("resets the failure count after a successful run and on re-activation", async () => {
+    const { updateScheduleAfterRun, updateSchedule } = await import("../src/schedule/schedule.service.js");
+    const db = client.db("test");
+    const userId = new ObjectId();
+    const { insertedId } = await db.collection("scheduled_scans").insertOne({
+      userId,
+      url: "https://example.com",
+      frequency: "daily",
+      nextRunAt: new Date(),
+      isActive: false,
+      failureCount: 5,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    await updateSchedule(userId.toString(), insertedId.toString(), { isActive: true });
+    expect((await db.collection("scheduled_scans").findOne({ _id: insertedId }))?.failureCount).toBe(0);
+
+    await db.collection("scheduled_scans").updateOne({ _id: insertedId }, { $set: { failureCount: 3 } });
+    await updateScheduleAfterRun(insertedId);
+    expect((await db.collection("scheduled_scans").findOne({ _id: insertedId }))?.failureCount).toBe(0);
   });
 });

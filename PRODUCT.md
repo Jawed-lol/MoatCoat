@@ -38,9 +38,8 @@ the six scored headers, never full responses or credentials.
 
 - Two apps in one repo: `backend/` (Express 5 + Bun, port 3000) and `frontend/`
   (Angular 22, port 4200). Backend dev: `bun run dev`; frontend dev: `npm start`.
-- MongoDB is required for auth, history, compare, share, and schedules. Redis is
-  optional: `REDIS_URL` enables the primary rate-limit counter, otherwise an
-  in-memory counter per process is used.
+- MongoDB is required for auth, history, compare, share, and schedules. The whole
+  stack runs with `docker compose up --build`.
 - A background worker rescans scheduled URLs every 60 seconds and records the new
   result, so a schedule produces a grade history over time.
 - Work is tracked in GitHub Issues at `Jawed-lol/MoatCoat`; the triage vocabulary is
@@ -67,7 +66,7 @@ the six scored headers, never full responses or credentials.
   stored), share links (token-based, revocable), scheduled rescans, and side-by-side
   comparison of two scans.
 - Rate limit: 100 requests/minute per IP in production, with `X-RateLimit-*` headers
-  and a Redis-primary / in-memory-fallback counter.
+  and an in-memory counter per process.
 - The client is a display and an input. It never computes a score and never decides
   whether a URL is safe to fetch.
 - Claims are limited to what the code does: no prices, customer counts, benchmarks,

@@ -8,7 +8,6 @@
       </p>
     </div>
     <div class="register-actions">
-      <button class="btn btn--quiet" (click)="logout()">Log out</button>
       <button class="btn btn--primary" (click)="newScan()">New inspection</button>
     </div>
   </header>
@@ -29,22 +28,36 @@
   } @else {
     <ol class="register sheet">
       @for (scan of history; track scan._id) {
-        <li class="register-row" (click)="viewScan(scan._id)">
-          <span class="register-url">{{ scan.url }}</span>
+        <li class="register-row">
+          <input
+            type="checkbox"
+            class="register-pick"
+            [checked]="picked.includes(scan)"
+            (change)="togglePick(scan)"
+            [attr.aria-label]="'Pick ' + scan.url + ' for comparison'"
+          />
+          <a class="register-url" [routerLink]="['/history', scan._id]">{{ scan.url }}</a>
           <span class="register-score ref">{{ scan.score }} / {{ scan.maxScore }}</span>
           <span class="register-date ref">{{ formatDate(scan.scannedAt) }}</span>
           <span class="stamp stamp--row" [class]="stampClass(scan.grade)">
             <span class="stamp-grade">{{ scan.grade }}</span>
           </span>
-          <button
-            class="register-trend"
-            (click)="loadChartData(scan.url); $event.stopPropagation()"
-          >
+          <button class="register-trend" type="button" (click)="loadChartData(scan.url)">
             Trend
           </button>
         </li>
       }
     </ol>
+
+    @if (picked.length === 2) {
+      <div class="register-compare">
+        <button class="btn btn--primary" type="button" (click)="comparePicked()">
+          Compare the two picked inspections
+        </button>
+      </div>
+    } @else {
+      <p class="register-sub">Tick two inspections to compare them.</p>
+    }
 
     @if (hasMultiplePages) {
       <nav class="pagination">

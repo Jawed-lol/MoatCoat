@@ -1,11 +1,9 @@
-import { lookup as dnsLookup } from 'node:dns';
-import type { LookupFunction } from 'node:net';
-import { Agent, fetch } from 'undici';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { isPrivateIP, isBlockedHostname } from '../utils/ip.js';
 
 const MAX_REDIRECTS = 5;
 const CONNECT_TIMEOUT = 5000;
-const READ_TIMEOUT = 10000;
 const USER_AGENT = 'MoatCoat/1.0 (+https://github.com/Jawed-lol/MoatCoat)';
 
 export interface FetchResult {
@@ -18,59 +16,20 @@ export class FetchError extends Error {
   constructor(
     message: string,
     public readonly code:
-      'BLOCKED' | 'TIMEOUT' | 'REDIRECT_LIMIT' | 'NETWORK_ERROR' | 'INVALID_URL' | 'DNS_ERROR',
-    public readonly statusCode?: number
+      'BLOCKED' | 'TIMEOUT' | 'REDIRECT_LIMIT' | 'NETWORK_ERROR' | 'INVALID_URL' | 'DNS_ERROR'
   ) {
     super(message);
     this.name = 'FetchError';
   }
 }
 
-const safeLookup: LookupFunction = (hostname, options, callback) => {
-  const family =
-    options.family === 'IPv4' ? 4 : options.family === 'IPv6' ? 6 : (options.family ?? 0);
+function assertHttpUrl(url: URL): void {
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new FetchError('Only HTTP/HTTPS protocols allowed', 'INVALID_URL');
+  }
+}
 
-  dnsLookup(
-    hostname,
-    { family, hints: options.hints, all: true, order: 'verbatim' },
-    (error, addresses) => {
-      if (error) {
-        callback(error, '');
-        return;
-      }
-
-      const blocked = addresses.find(({ address }) => isPrivateIP(address));
-      if (blocked) {
-        const blockedError = Object.assign(new Error(`Blocked: ${blocked.address} is not public`), {
-          code: 'ERR_BLOCKED_ADDRESS',
-        });
-        callback(blockedError, '');
-        return;
-      }
-
-      if (options.all) {
-        callback(null, addresses);
-        return;
-      }
-
-      const address = family
-        ? addresses.find(({ family: addressFamily }) => addressFamily === family)
-        : addresses[0];
-      if (!address) {
-        callback(new Error(`No address found for ${hostname}`), '');
-        return;
-      }
-
-      callback(null, address.address, address.family);
-    }
-  );
-};
-
-const dispatcher = new Agent({
-  connect: { lookup: safeLookup },
-});
-
-function assertPublicHost(url: URL): void {
+async function assertPublicHost(url: URL): Promise<void> {
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (isPrivateIP(host)) {
     throw new FetchError(`Blocked: ${url.hostname} is a private/internal IP`, 'BLOCKED');
@@ -78,54 +37,34 @@ function assertPublicHost(url: URL): void {
   if (isBlockedHostname(url.hostname)) {
     throw new FetchError(`Blocked: ${url.hostname} is a private/internal hostname`, 'BLOCKED');
   }
+  if (isIP(host)) return;
+
+  // shortcut: checked before the request, so a DNS-rebinding server can still race it; pin the checked IP to close that.
+  let addresses: Array<{ address: string }>;
+  try {
+    addresses = await lookup(host, { all: true, verbatim: true });
+  } catch {
+    throw new FetchError(`DNS lookup failed for ${url.hostname}`, 'DNS_ERROR');
+  }
+  const blocked = addresses.find(({ address }) => isPrivateIP(address));
+  if (blocked) {
+    throw new FetchError(`Blocked: ${url.hostname} resolves to ${blocked.address}`, 'BLOCKED');
+  }
 }
 
-function isBlockedAddressError(error: unknown): error is Error & { code: string } {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === 'ERR_BLOCKED_ADDRESS'
-  );
-}
-
-async function fetchWithTimeout(
-  url: string,
-  options: NonNullable<Parameters<typeof fetch>[1]>,
-  connectTimeout: number,
-  readTimeout: number
-): Promise<Response> {
-  const controller = new AbortController();
-  let readTimer: ReturnType<typeof setTimeout> | null = null;
-
-  const connectTimer = setTimeout(() => controller.abort(), connectTimeout);
-
+async function fetchOnce(url: string, method: string): Promise<Response> {
   try {
     const response = await fetch(url, {
-      ...options,
-      signal: controller.signal,
+      method,
+      headers: { 'User-Agent': USER_AGENT },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(CONNECT_TIMEOUT),
     });
-
-    clearTimeout(connectTimer);
-
-    // Apply a read timeout so a stalled response body can't hang forever.
-    readTimer = setTimeout(() => controller.abort(), readTimeout);
-    try {
-      await response.arrayBuffer();
-    } finally {
-      if (readTimer) clearTimeout(readTimer);
-    }
-
-    // SAFETY: undici Response is structurally compatible with the Response
-    // shape used by callers (.status, .headers, .json()).
-    return response as unknown as Response;
+    // Only headers are graded: drop the body so a GET never buffers a page.
+    await response.body?.cancel();
+    return response;
   } catch (e) {
-    clearTimeout(connectTimer);
-    if (readTimer) clearTimeout(readTimer);
-    if (isBlockedAddressError(e)) {
-      throw new FetchError(e.message, 'BLOCKED');
-    }
-    if (e instanceof Error && e.name === 'AbortError') {
+    if (e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
       throw new FetchError('Connection timeout', 'TIMEOUT');
     }
     throw new FetchError(
@@ -142,79 +81,40 @@ export async function fetchHeaders(inputUrl: string): Promise<FetchResult> {
   } catch {
     throw new FetchError('Invalid URL', 'INVALID_URL');
   }
+  assertHttpUrl(url);
+  await assertPublicHost(url);
 
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new FetchError('Only HTTP/HTTPS protocols allowed', 'INVALID_URL');
-  }
+  let method = 'HEAD';
+  let redirects = 0;
 
-  assertPublicHost(url);
+  for (;;) {
+    const response = await fetchOnce(url.toString(), method);
 
-  let currentUrl = url.toString();
-  let redirectCount = 0;
-  let finalResponse: Response | null = null;
-
-  while (redirectCount <= MAX_REDIRECTS) {
-    try {
-      const response = await fetchWithTimeout(
-        currentUrl,
-        {
-          method: 'HEAD',
-          headers: { 'User-Agent': USER_AGENT },
-          redirect: 'manual',
-          dispatcher,
-        },
-        CONNECT_TIMEOUT,
-        READ_TIMEOUT
-      );
-
-      finalResponse = response;
-
-      if ([301, 302, 303, 307, 308].includes(response.status)) {
-        const location = response.headers.get('location');
-        if (!location) {
-          break;
-        }
-
-        redirectCount++;
-        if (redirectCount > MAX_REDIRECTS) {
-          throw new FetchError(`Too many redirects (max ${MAX_REDIRECTS})`, 'REDIRECT_LIMIT');
-        }
-
-        let redirectUrl: URL;
-        try {
-          redirectUrl = new URL(location, currentUrl);
-        } catch {
-          throw new FetchError('Invalid redirect URL', 'INVALID_URL');
-        }
-
-        if (redirectUrl.protocol !== 'http:' && redirectUrl.protocol !== 'https:') {
-          throw new FetchError('Only HTTP/HTTPS protocols allowed', 'INVALID_URL');
-        }
-        assertPublicHost(redirectUrl);
-
-        currentUrl = redirectUrl.toString();
-        continue;
-      }
-
-      break;
-    } catch (e) {
-      if (e instanceof FetchError) throw e;
-      throw new FetchError(
-        `Fetch failed: ${e instanceof Error ? e.message : 'Unknown'}`,
-        'NETWORK_ERROR'
-      );
+    // Many servers refuse HEAD; grade what a browser's GET would get instead.
+    if (method === 'HEAD' && (response.status === 405 || response.status === 501)) {
+      method = 'GET';
+      continue;
     }
+
+    const location = response.headers.get('location');
+    if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
+      return {
+        url: url.toString(),
+        headers: Object.fromEntries(response.headers.entries()),
+        statusCode: response.status,
+      };
+    }
+
+    if (++redirects > MAX_REDIRECTS) {
+      throw new FetchError(`Too many redirects (max ${MAX_REDIRECTS})`, 'REDIRECT_LIMIT');
+    }
+    try {
+      url = new URL(location, url);
+    } catch {
+      throw new FetchError('Invalid redirect URL', 'INVALID_URL');
+    }
+    // Every hop is re-validated: a public site may redirect to an internal one.
+    assertHttpUrl(url);
+    await assertPublicHost(url);
   }
-
-  if (!finalResponse) {
-    throw new FetchError('No response received', 'NETWORK_ERROR');
-  }
-
-  const headers = Object.fromEntries(finalResponse.headers.entries());
-
-  return {
-    url: currentUrl,
-    headers,
-    statusCode: finalResponse.status,
-  };
 }

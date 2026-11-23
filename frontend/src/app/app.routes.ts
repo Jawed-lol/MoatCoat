@@ -2,17 +2,11 @@ import { Routes } from '@angular/router';
 import { MarketingComponent } from './marketing/marketing.ts';
 import { AuthService } from './shared/services/auth.service.ts';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterStateSnapshot, ActivatedRouteSnapshot } from '@angular/router';
 
-const authGuard = () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  if (!auth.isAuthenticated()) {
-    router.navigate(['/login']);
-    return false;
-  }
-  return true;
-};
+const authGuard = (_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) =>
+  inject(AuthService).isAuthenticated() ||
+  inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 
 /* Only the landing page ships in the main chunk: everything past it is a route
    chunk a visitor only pays for on navigation. */

@@ -33,11 +33,17 @@ export function startCronWorker(intervalMs = CRON_INTERVAL_MS): CronWorker {
 
         // Atomically advance the schedule before scanning so another worker
         // cannot claim the same run while this one is still in progress.
+        // Step from the slot that was due, not from now, so runs don't creep later each
+        // tick; after downtime, restart from now instead of replaying every missed slot.
+        const now = new Date();
+        let nextRunAt = calculateNextRun(schedule.nextRunAt, schedule.frequency);
+        if (nextRunAt <= now) nextRunAt = calculateNextRun(now, schedule.frequency);
+
         const claimed = await getDB()
           .collection('scheduled_scans')
           .findOneAndUpdate(
-            { _id: schedule._id, nextRunAt: { $lte: new Date() }, isActive: true },
-            { $set: { nextRunAt: calculateNextRun(new Date(), schedule.frequency) } },
+            { _id: schedule._id, nextRunAt: { $lte: now }, isActive: true },
+            { $set: { nextRunAt } },
             { returnDocument: 'after' }
           );
 

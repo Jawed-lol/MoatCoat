@@ -97,14 +97,6 @@ export async function getScanHistoryByUrl(userId: string, url: string): Promise<
   }));
 }
 
-// getScanByIdIgnoreOwnership bypasses the ownership check. Only callers that
-// perform their own access control (like compareController) may use it.
-export async function getScanByIdIgnoreOwnership(scanId: string): Promise<ScanHistory | null> {
-  const scans = scansCollection();
-  const scan = await scans.findOne({ _id: new ObjectId(scanId) });
-  return scan || null;
-}
-
 export async function getScanByShareToken(token: string): Promise<ScanHistory | null> {
   const scans = scansCollection();
   const scan = await scans.findOne({ shareToken: token, isPublic: true });
@@ -114,15 +106,13 @@ export async function getScanByShareToken(token: string): Promise<ScanHistory | 
 export async function generateShareToken(scanId: string, userId: string): Promise<string> {
   const { randomBytes } = await import('crypto');
   const scans = scansCollection();
+  const scan = await scans.findOne({ _id: new ObjectId(scanId), userId: new ObjectId(userId) });
+  if (!scan) throw new Error('Scan not found');
+  // Sharing twice must not break the link already handed out.
+  if (scan.isPublic && scan.shareToken) return scan.shareToken;
+
   const token = randomBytes(16).toString('hex');
-
-  const result = await scans.findOneAndUpdate(
-    { _id: new ObjectId(scanId), userId: new ObjectId(userId) },
-    { $set: { isPublic: true, shareToken: token } },
-    { returnDocument: 'after' }
-  );
-
-  if (!result) throw new Error('Scan not found');
+  await scans.updateOne({ _id: scan._id }, { $set: { isPublic: true, shareToken: token } });
   return token;
 }
 

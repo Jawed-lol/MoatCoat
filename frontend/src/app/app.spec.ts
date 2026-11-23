@@ -59,7 +59,7 @@ describe('App', () => {
   });
 
   it('restores the logged-out CTA on logout', () => {
-    localStorage.setItem('moatcoat_token', 'token');
+    localStorage.setItem('moatcoat_token', jwtExpiringIn(3600));
     localStorage.setItem('moatcoat_user', '{}');
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -71,4 +71,21 @@ describe('App', () => {
 
     expect(el.querySelector('a[routerLink="/login"]')?.textContent?.trim()).toBe('Log in');
   });
+
+  it('drops a stored session whose token has expired', () => {
+    localStorage.setItem('moatcoat_token', jwtExpiringIn(-60));
+    localStorage.setItem('moatcoat_user', '{}');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('a[routerLink="/login"]')?.textContent?.trim()).toBe('Log in');
+    expect(localStorage.getItem('moatcoat_token')).toBeNull();
+  });
 });
+
+/** A JWT-shaped token: only the payload's exp is read client-side. */
+function jwtExpiringIn(seconds: number): string {
+  const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds }));
+  return `header.${payload}.signature`;
+}

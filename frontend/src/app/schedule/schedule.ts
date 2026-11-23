@@ -1,7 +1,6 @@
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { AuthService } from '../shared/services/auth.service.ts';
 import { ApiService } from '../shared/services/api.service.ts';
 import { ScheduledScan } from '../shared/models/scan-result.ts';
 
@@ -14,7 +13,6 @@ import { ScheduledScan } from '../shared/models/scan-result.ts';
 })
 export class ScheduleComponent implements OnInit {
   private fb = inject(FormBuilder);
-  private auth = inject(AuthService);
   private api = inject(ApiService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -159,9 +157,5 @@ export class ScheduleComponent implements OnInit {
       hour: '2-digit',
       minute: '2-digit',
     });
-  }
-
-  logout(): void {
-    this.auth.logout();
   }
 }

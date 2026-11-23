@@ -34,6 +34,12 @@ export class AuthService {
     const userStr = localStorage.getItem('moatcoat_user');
     if (token && userStr) {
       try {
+        // An expired token would still look logged in while the API ignores it,
+        // so scans would silently skip history. exp is in seconds.
+        const { exp } = JSON.parse(
+          atob((token.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/')),
+        ) as { exp?: number };
+        if (!exp || exp * 1000 <= Date.now()) throw new Error('expired');
         const user = JSON.parse(userStr) as UserResponse;
         this.state.set({ user, token, isAuthenticated: true });
       } catch {

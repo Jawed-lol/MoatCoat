@@ -1,15 +1,6 @@
-import {
-  Component,
-  inject,
-  OnInit,
-  AfterViewInit,
-  ViewChild,
-  ElementRef,
-  ChangeDetectorRef,
-} from '@angular/core';
+import { Component, inject, OnInit, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
-import { AuthService } from '../shared/services/auth.service';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../shared/services/api.service';
 import { Chart, registerables } from 'chart.js';
 import { stampClass } from '../shared/grade-stamp.ts';
@@ -42,12 +33,11 @@ interface ChartDataPoint {
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './history.html',
   styleUrl: './history.scss',
 })
-export class HistoryComponent implements OnInit, AfterViewInit {
-  private auth = inject(AuthService);
+export class HistoryComponent implements OnInit {
   private api = inject(ApiService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
@@ -71,10 +61,6 @@ export class HistoryComponent implements OnInit, AfterViewInit {
     this.loadHistory();
   }
 
-  ngAfterViewInit(): void {
-    // Chart will be initialized when showChart becomes true
-  }
-
   loadHistory(): void {
     this.loading = true;
     this.error = null;
@@ -90,6 +76,7 @@ export class HistoryComponent implements OnInit, AfterViewInit {
       error: (err) => {
         this.error = err.error?.error || 'Failed to load history';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -106,6 +93,7 @@ export class HistoryComponent implements OnInit, AfterViewInit {
       error: (err) => {
         this.error = err.error?.error || 'Failed to load chart data';
         this.showChart = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -202,8 +190,19 @@ export class HistoryComponent implements OnInit, AfterViewInit {
     });
   }
 
-  viewScan(id: string): void {
-    this.router.navigate(['/history', id]);
+  /** Up to two rows picked for the comparison sheet. */
+  picked: HistoryItem[] = [];
+
+  togglePick(scan: HistoryItem): void {
+    this.picked = this.picked.includes(scan)
+      ? this.picked.filter((s) => s !== scan)
+      : [...this.picked, scan].slice(-2);
+  }
+
+  comparePicked(): void {
+    // Earlier inspection first, so the difference reads as "what changed since".
+    const [a, b] = [...this.picked].sort((x, y) => x.scannedAt.localeCompare(y.scannedAt));
+    if (a && b) this.router.navigate(['/compare', a._id, b._id]);
   }
 
   prevPage(): void {
@@ -228,9 +227,5 @@ export class HistoryComponent implements OnInit, AfterViewInit {
 
   newScan(): void {
     this.router.navigate(['/']);
-  }
-
-  logout(): void {
-    this.auth.logout();
   }
 }

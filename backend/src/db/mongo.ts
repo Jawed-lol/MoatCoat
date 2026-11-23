@@ -36,6 +36,12 @@ async function attach(newClient: MongoClient, dbName: string): Promise<Db> {
   await freshDb
     .collection<ScanHistory>('scans')
     .createIndex({ userId: 1, url: 1 }, undefined, undefined);
+  await freshDb
+    .collection<ScanHistory>('scans')
+    .createIndex({ shareToken: 1 }, { sparse: true }, undefined);
+  await freshDb
+    .collection('scheduled_scans')
+    .createIndex({ isActive: 1, nextRunAt: 1 }, undefined, undefined);
   client = newClient;
   db = freshDb;
   return db;

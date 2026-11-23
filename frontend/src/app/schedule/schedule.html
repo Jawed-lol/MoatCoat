@@ -132,7 +132,7 @@
             <div class="order-actions">
               <button class="btn btn--sm btn--quiet" (click)="startEdit(schedule)">Edit</button>
               <button
-                class="btn btn--sm btn--quiet"
+                class="btn btn--sm btn--alarm"
                 (click)="deleteSchedule(schedule._id)"
                 [disabled]="loading"
               >
@@ -144,8 +144,4 @@
       }
     </ol>
   }
-
-  <div class="logout-link">
-    <button class="btn btn--ghost btn--quiet" (click)="logout()">Log out</button>
-  </div>
 </div>

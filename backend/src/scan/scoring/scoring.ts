@@ -41,8 +41,12 @@ function evaluateCSP(rule: HeaderRule, value: string): HeaderEvaluation {
     );
   }
 
-  const hasScriptSrcSelf = /script-src\s+[^;]*'self'/.test(value);
-  const hasObjectSrcNone = /object-src\s+[^;]*'none'/.test(value);
+  // A missing fetch directive falls back to default-src, as browsers apply it.
+  const directive = (name: string) =>
+    value.match(new RegExp(`(?:^|;)\\s*${name}\\s+([^;]*)`, 'i'))?.[1];
+  const defaultSources = directive('default-src') ?? '';
+  const hasScriptSrcSelf = (directive('script-src') ?? defaultSources).includes("'self'");
+  const hasObjectSrcNone = (directive('object-src') ?? defaultSources).includes("'none'");
   const hasUnsafeInline = /'unsafe-inline'/.test(value);
   const hasWildcard = /(?:^|[;\s])\*(?:[;\s]|$)/.test(value);
 
@@ -136,8 +140,10 @@ function evaluateXFrameOptions(rule: HeaderRule, value: string): HeaderEvaluatio
     );
   }
 
-  const upper = value.toUpperCase();
-  if (upper === 'DENY' || upper === 'SAMEORIGIN') {
+  // A proxy and the app both setting it arrive joined: "SAMEORIGIN, SAMEORIGIN".
+  const values = new Set(value.split(',').map((v) => v.trim().toUpperCase()));
+  const upper = [...values].join(', ');
+  if (values.size === 1 && (upper === 'DENY' || upper === 'SAMEORIGIN')) {
     return evaluation(
       rule,
       'full',
@@ -164,7 +170,8 @@ function evaluateXContentTypeOptions(rule: HeaderRule, value: string): HeaderEva
     );
   }
 
-  if (value.toLowerCase() === 'nosniff') {
+  // Browsers read only the first value, so a duplicated "nosniff, nosniff" still counts.
+  if (value.split(',')[0].trim().toLowerCase() === 'nosniff') {
     return evaluation(
       rule,
       'full',
@@ -181,6 +188,17 @@ function evaluateXContentTypeOptions(rule: HeaderRule, value: string): HeaderEva
   );
 }
 
+const REFERRER_POLICY_STATUS: Record<string, HeaderEvaluation['status']> = {
+  'no-referrer': 'full',
+  'same-origin': 'full',
+  'strict-origin': 'full',
+  'strict-origin-when-cross-origin': 'full',
+  origin: 'partial',
+  'origin-when-cross-origin': 'partial',
+  'no-referrer-when-downgrade': 'zero',
+  'unsafe-url': 'zero',
+};
+
 function evaluateReferrerPolicy(rule: HeaderRule, value: string): HeaderEvaluation {
   if (!value) {
     return evaluation(
@@ -191,22 +209,24 @@ function evaluateReferrerPolicy(rule: HeaderRule, value: string): HeaderEvaluati
     );
   }
 
-  const policies = value.split(',').map((p) => p.trim().toLowerCase());
-  const hasStrict = policies.includes('strict-origin-when-cross-origin');
-  const hasNoReferrer = policies.includes('no-referrer');
-  const hasOrigin = policies.includes('origin') || policies.includes('origin-when-cross-origin');
-  const hasUnsafe = policies.includes('unsafe-url');
+  // Browsers apply the last policy they recognise, so a fallback list is read right to left.
+  const policy = value
+    .split(',')
+    .map((p) => p.trim().toLowerCase())
+    .filter((p) => Object.hasOwn(REFERRER_POLICY_STATUS, p))
+    .pop();
+  const status = policy ? REFERRER_POLICY_STATUS[policy] : undefined;
 
-  if (hasStrict || hasNoReferrer) {
+  if (status === 'full') {
     return evaluation(
       rule,
       'full',
-      `Referrer-Policy set to ${hasStrict ? 'strict-origin-when-cross-origin' : 'no-referrer'}.`,
+      `Referrer-Policy set to ${policy}.`,
       'Referrer-Policy is well configured.'
     );
   }
 
-  if (hasOrigin) {
+  if (status === 'partial') {
     return evaluation(
       rule,
       'partial',
@@ -215,11 +235,11 @@ function evaluateReferrerPolicy(rule: HeaderRule, value: string): HeaderEvaluati
     );
   }
 
-  if (hasUnsafe) {
+  if (policy) {
     return evaluation(
       rule,
       'zero',
-      'Referrer-Policy set to unsafe-url, which leaks full URLs.',
+      `Referrer-Policy set to ${policy}, which leaks full URLs.`,
       'Change to strict-origin-when-cross-origin or no-referrer.'
     );
   }
@@ -309,23 +329,11 @@ export function scoreHeaders(
     };
   });
 
-  const breakdown: ScoreResult['breakdown'] = {};
-  headerResults.forEach((h) => {
-    breakdown[h.name] = {
-      status: h.status,
-      score: h.score,
-      maxScore: h.maxScore,
-      explanation: h.explanation,
-      fix: h.fix,
-    };
-  });
-
   const totalScore = headerResults.reduce((sum, h) => sum + h.score, 0);
 
   return {
     totalScore,
     maxScore: MAX_SCORE,
-    breakdown,
     headers: headerResults,
   };
 }

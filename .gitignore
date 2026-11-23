@@ -41,3 +41,8 @@ frontend/.impeccable/
 
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+
+# Local tool output
+graphify-out/
+.crush/
+.playwright/

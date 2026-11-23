@@ -1,5 +1,6 @@
+import { ObjectId } from 'mongodb';
 import {
-  getScanByIdIgnoreOwnership,
+  getScanById,
   generateShareToken,
   revokeShareToken,
   getScanByShareToken,
@@ -38,27 +39,15 @@ export async function compareController(req: AuthRequest, res: Response): Promis
       return;
     }
 
-    const [scan1, scan2] = await Promise.all([
-      getScanByIdIgnoreOwnership(scanId1),
-      getScanByIdIgnoreOwnership(scanId2),
-    ]);
+    // Only your own scans: a shared scan is reachable by its token, never by its guessable ID.
+    const userId = req.user?.userId ?? '';
+    const [scan1, scan2] =
+      ObjectId.isValid(scanId1) && ObjectId.isValid(scanId2)
+        ? await Promise.all([getScanById(userId, scanId1), getScanById(userId, scanId2)])
+        : [null, null];
 
     if (!scan1 || !scan2) {
       res.status(404).json({ error: 'One or both scans not found' });
-      return;
-    }
-
-    // Private scans are visible only to their owner. Public scans remain
-    // comparable across users.
-    const userId = req.user?.userId;
-    if (userId) {
-      const canAccess = (scan: ScanHistory) => scan.isPublic || scan.userId.toString() === userId;
-      if (!canAccess(scan1) || !canAccess(scan2)) {
-        res.status(403).json({ error: "Cannot compare scans you don't own" });
-        return;
-      }
-    } else if (!scan1.isPublic || !scan2.isPublic) {
-      res.status(403).json({ error: 'Authentication required for private scans' });
       return;
     }
 
@@ -129,12 +118,11 @@ export async function shareController(req: AuthRequest, res: Response): Promise<
 
     res.json({ shareToken: token, shareUrl });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Failed to generate share link';
-    if (message === 'Scan not found') {
-      res.status(404).json({ error: message });
+    if (e instanceof Error && e.message === 'Scan not found') {
+      res.status(404).json({ error: e.message });
       return;
     }
-    res.status(500).json({ error: message });
+    res.status(500).json({ error: 'Failed to generate share link' });
   }
 }
 

@@ -1,15 +1,16 @@
 import swaggerUi from 'swagger-ui-express';
+import type { Express } from 'express';
 import { logger } from './utils/logger.js';
 
 const swaggerDocument = {
   openapi: '3.0.0',
   info: {
-    title: 'Moat Cat API',
+    title: 'Moat Coat API',
     version: '1.0.0',
     description:
       'Security Header Scanner API - Scan websites for security headers and get graded reports',
     contact: {
-      name: 'Moat Cat Team',
+      name: 'Moat Coat Team',
       url: 'https://github.com/Jawed-lol/MoatCoat',
     },
   },
@@ -25,6 +26,72 @@ const swaggerDocument = {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
+      },
+    },
+    headers: {
+      'X-RateLimit-Limit': {
+        description: 'Requests allowed per window for this client',
+        schema: { type: 'integer' },
+      },
+      'X-RateLimit-Remaining': {
+        description: 'Requests left in the current window',
+        schema: { type: 'integer' },
+      },
+      'X-RateLimit-Reset': {
+        description: 'Unix seconds when the current window ends',
+        schema: { type: 'integer' },
+      },
+    },
+    responses: {
+      BadRequest: {
+        description: 'Invalid input',
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: { error: { type: 'string' } },
+            },
+          },
+        },
+      },
+      Unauthorized: {
+        description: 'Missing, invalid or expired token',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
+      NotFound: {
+        description: 'Not found',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
+      Conflict: {
+        description: 'Already exists or limit reached',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
+      BadGateway: {
+        description: 'The target site could not be reached',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
+      RateLimited: {
+        description: 'Too many requests: 100 requests/minute per IP',
+        headers: {
+          'X-RateLimit-Limit': { $ref: '#/components/headers/X-RateLimit-Limit' },
+          'X-RateLimit-Remaining': { $ref: '#/components/headers/X-RateLimit-Remaining' },
+          'X-RateLimit-Reset': { $ref: '#/components/headers/X-RateLimit-Reset' },
+          'Retry-After': {
+            description: 'Seconds until the window resets',
+            schema: { type: 'integer' },
+          },
+        },
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                error: { type: 'string' },
+                retryAfter: { type: 'integer' },
+              },
+            },
+          },
+        },
       },
     },
     schemas: {
@@ -43,7 +110,12 @@ const swaggerDocument = {
       ScanResult: {
         type: 'object',
         properties: {
-          url: { type: 'string' },
+          url: { type: 'string', description: 'Final URL after redirects' },
+          statusCode: {
+            type: 'integer',
+            example: 200,
+            description: 'HTTP status of the graded response (live scans only)',
+          },
           scannedAt: { type: 'string', format: 'date-time' },
           grade: { type: 'string', example: 'B+' },
           score: { type: 'integer', example: 88 },
@@ -64,7 +136,7 @@ const swaggerDocument = {
               },
             },
           },
-          catMessage: { type: 'string' },
+          gradeMessage: { type: 'string' },
           _id: { type: 'string' },
         },
       },
@@ -130,6 +202,10 @@ const swaggerDocument = {
           nextRunAt: { type: 'string', format: 'date-time' },
           lastRunAt: { type: 'string', format: 'date-time' },
           isActive: { type: 'boolean' },
+          failureCount: {
+            type: 'integer',
+            description: 'Consecutive failed runs; the schedule pauses itself at 5',
+          },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },
@@ -210,6 +286,7 @@ const swaggerDocument = {
       get: {
         summary: 'Health check',
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'OK',
             content: {
@@ -239,6 +316,7 @@ const swaggerDocument = {
           },
         },
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '201': {
             description: 'User created',
             content: {
@@ -264,6 +342,7 @@ const swaggerDocument = {
           },
         },
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Login successful',
             content: {
@@ -282,6 +361,7 @@ const swaggerDocument = {
         summary: 'Get current user',
         security: [{ bearerAuth: [] }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Current user',
             content: {
@@ -313,6 +393,7 @@ const swaggerDocument = {
           },
         },
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Scan completed',
             content: {
@@ -322,7 +403,6 @@ const swaggerDocument = {
             },
           },
           '400': { $ref: '#/components/responses/BadRequest' },
-          '429': { $ref: '#/components/responses/RateLimited' },
           '502': { $ref: '#/components/responses/BadGateway' },
         },
       },
@@ -336,6 +416,7 @@ const swaggerDocument = {
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 20 } },
         ],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Paginated scan history',
             content: {
@@ -354,6 +435,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Scan details',
             content: {
@@ -373,6 +455,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'url', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Chart data points',
             content: {
@@ -396,13 +479,14 @@ const swaggerDocument = {
     },
     '/api/compare': {
       get: {
-        summary: 'Compare two scans',
+        summary: 'Compare two of your own scans',
         security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'scanId1', in: 'query', required: true, schema: { type: 'string' } },
           { name: 'scanId2', in: 'query', required: true, schema: { type: 'string' } },
         ],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Comparison result',
             content: {
@@ -413,7 +497,6 @@ const swaggerDocument = {
           },
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
-          '403': { $ref: '#/components/responses/Forbidden' },
           '404': { $ref: '#/components/responses/NotFound' },
         },
       },
@@ -424,6 +507,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Share link generated',
             content: {
@@ -441,6 +525,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Share link revoked',
             content: {
@@ -464,6 +549,7 @@ const swaggerDocument = {
         summary: 'View shared scan (public)',
         parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Shared scan',
             content: {
@@ -485,6 +571,7 @@ const swaggerDocument = {
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 20 } },
         ],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Paginated schedules',
             content: {
@@ -506,7 +593,7 @@ const swaggerDocument = {
         },
       },
       post: {
-        summary: 'Create scheduled scan',
+        summary: 'Create scheduled scan (at most 20 per account)',
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
@@ -517,6 +604,7 @@ const swaggerDocument = {
           },
         },
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '201': {
             description: 'Schedule created',
             content: {
@@ -527,6 +615,7 @@ const swaggerDocument = {
           },
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
+          '409': { $ref: '#/components/responses/Conflict' },
         },
       },
     },
@@ -536,6 +625,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Schedule details',
             content: {
@@ -565,6 +655,7 @@ const swaggerDocument = {
             },
           },
           responses: {
+            '429': { $ref: '#/components/responses/RateLimited' },
             '200': {
               description: 'Schedule updated',
               content: {
@@ -584,6 +675,7 @@ const swaggerDocument = {
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
+          '429': { $ref: '#/components/responses/RateLimited' },
           '200': {
             description: 'Schedule deleted',
             content: {
@@ -603,73 +695,15 @@ const swaggerDocument = {
       },
     },
   },
-  responses: {
-    BadRequest: {
-      description: 'Bad request',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    Unauthorized: {
-      description: 'Unauthorized',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    Forbidden: {
-      description: 'Forbidden',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    NotFound: {
-      description: 'Not found',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    Conflict: {
-      description: 'Conflict',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    RateLimited: {
-      description: 'Rate limited',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-    BadGateway: {
-      description: 'Bad gateway',
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/Error' },
-        },
-      },
-    },
-  },
 };
 
-export function setupSwagger(app: any): void {
+export function setupSwagger(app: Express): void {
   app.use(
     '/api-docs',
     swaggerUi.serve,
     swaggerUi.setup(swaggerDocument, {
       customCss: '.swagger-ui .topbar { display: none }',
-      customSiteTitle: 'Moat Cat API Documentation',
+      customSiteTitle: 'Moat Coat API Documentation',
     })
   );
   logger.info('Swagger UI available at /api-docs');

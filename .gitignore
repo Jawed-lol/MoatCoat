@@ -32,3 +32,20 @@ yarn-error.log*
 
 # Misc
 .pi/
+
+# Tooling state — never source
+.scratch/
+.claude/
+.impeccable/
+frontend/.impeccable/
+
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+
+# Local tool output
+graphify-out/
+.crush/
+.playwright/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

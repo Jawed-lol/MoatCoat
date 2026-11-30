@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { ObjectId } from 'mongodb';
 import { getUsersCollection } from '../db/mongo.js';
 import { User, UserResponse, AuthTokens, toUserResponse } from './user.model.js';
 
@@ -36,16 +37,12 @@ export function verifyToken(token: string): { userId: string; email: string } | 
   }
 }
 
-function usersCollection() {
-  return getUsersCollection();
-}
-
 export async function registerUser(
   email: string,
   password: string
 ): Promise<{ user: UserResponse; tokens: AuthTokens }> {
   const normalizedEmail = email.toLowerCase().trim();
-  const users = usersCollection();
+  const users = getUsersCollection();
 
   const existing = await users.findOne({ email: normalizedEmail });
   if (existing) {
@@ -92,7 +89,6 @@ export async function loginUser(
 
 export async function getUserById(userId: string): Promise<UserResponse | null> {
   const users = getUsersCollection();
-  const { ObjectId } = await import('mongodb');
   const user = await users.findOne({ _id: new ObjectId(userId) });
   return user ? toUserResponse(user) : null;
 }

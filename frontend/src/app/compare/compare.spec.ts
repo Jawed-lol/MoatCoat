@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { CompareComponent } from './compare';
 
 describe('CompareComponent', () => {
@@ -8,6 +9,7 @@ describe('CompareComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CompareComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CompareComponent);

@@ -1,24 +1,28 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService } from '../shared/services/auth.service.ts';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ApiService } from '../shared/services/api.service.ts';
 import { CompareResult } from '../shared/models/scan-result.ts';
+import { formatHeaderName, stampClass, statusClass } from '../shared/grade-stamp.ts';
 
 @Component({
   selector: 'app-compare',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
   templateUrl: './compare.html',
   styleUrl: './compare.scss',
 })
 export class CompareComponent implements OnInit {
   private fb = inject(FormBuilder);
-  private auth = inject(AuthService);
   private api = inject(ApiService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private cdr = inject(ChangeDetectorRef);
+
+  readonly stampClass = stampClass;
+  readonly statusClass = statusClass;
+  readonly formatHeaderName = formatHeaderName;
 
   compareForm = this.fb.nonNullable.group({
     scanId1: ['', Validators.required],
@@ -38,6 +42,7 @@ export class CompareComponent implements OnInit {
         });
         this.onCompare();
       }
+      this.cdr.markForCheck();
     });
   }
 
@@ -57,39 +62,26 @@ export class CompareComponent implements OnInit {
       next: (data: CompareResult) => {
         this.result = data;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.error = err.error?.error || 'Failed to compare scans';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
 
-  getGradeClass(grade: string): string {
-    const firstChar = grade[0];
-    if (firstChar === 'A') return 'grade-a';
-    if (firstChar === 'B') return 'grade-b';
-    if (firstChar === 'C') return 'grade-c';
-    if (firstChar === 'D') return 'grade-d';
-    return 'grade-f';
-  }
-
-  getStatusClass(status: string): string {
-    return `status-${status}`;
-  }
-
-  formatHeaderName(name: string): string {
-    return name.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  }
-
-  getDeltaClass(delta: number | string): string {
-    const num = typeof delta === 'string' ? parseInt(delta, 10) : delta;
-    if (num > 0) return 'delta-positive';
-    if (num < 0) return 'delta-negative';
-    return 'delta-neutral';
-  }
-
   goBack(): void {
     this.router.navigate(['/history']);
+  }
+
+  getDeltaSign(delta: number): string {
+    return delta >= 0 ? '+' : '';
+  }
+
+  /** Which way the grade moved, for the ruled difference sheet. */
+  deltaDirection(delta: number): string {
+    return delta < 0 ? 'down' : delta > 0 ? 'up' : 'flat';
   }
 }

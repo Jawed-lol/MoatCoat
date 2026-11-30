@@ -10,4 +10,8 @@ Default five labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` + `docs/adr/` at root. See `docs/agents/domain.md`.
+Product truth is `PRODUCT.md`; the design contract is `DESIGN.md`. Domain
+vocabulary and architecture decisions are single-context when they exist —
+`GLOSSARY.md` and `docs/adr/` at root, per `docs/agents/domain.md`. The
+single-source scoring rules (weights, grade boundaries, grade-band messages) are
+`backend/src/scan/scoring/constants.ts`.

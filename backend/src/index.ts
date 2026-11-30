@@ -1,7 +1,8 @@
 import express from 'express';
+import { ObjectId } from 'mongodb';
 import helmet from 'helmet';
 import cors from 'cors';
-import { connectDB, isDBHealthy } from './db/mongo.js';
+import { connectDB, closeDB, isDBHealthy } from './db/mongo.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { validateScanRequest } from './middleware/validation.js';
 import { scanController } from './scan/scan.controller.js';
@@ -26,7 +27,10 @@ import {
   deleteScheduleController,
 } from './schedule/schedule.controller.js';
 import { setupSwagger } from './swagger.js';
+import { mountSpa } from './spa.js';
 import { logger } from './utils/logger.js';
+
+import { startCronWorker } from './schedule/cron.worker.js';
 
 const app = express();
 
@@ -42,25 +46,43 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
+
+// Serve the built Angular SPA from the same origin when WEB_ROOT is set (the
+// container). The frontend calls `/api/...` relatively, so one process can
+// host both. Unset leaves the API-only dev behaviour untouched. Mounted before
+// the rate limit so a page's JS chunks and fonts don't spend the scan budget;
+// its fallback route never matches /api, /health or /api-docs.
+const webRoot = process.env.WEB_ROOT;
+if (webRoot) {
+  mountSpa(app, webRoot);
+}
+
 app.use(express.json({ limit: '1mb' }));
 app.use(rateLimit);
+
+// Every `:id` route takes a Mongo ObjectId: a malformed one is a missing record, not a crash.
+app.param('id', (_req, res, next, id: string) => {
+  if (ObjectId.isValid(id)) next();
+  else res.status(404).json({ error: 'Not found' });
+});
 
 // Health check
 app.get('/health', async (_req, res) => {
   const dbHealthy = isDBHealthy();
-  res.status(dbHealthy ? 200 : 503).json({ 
+  res.status(dbHealthy ? 200 : 503).json({
     status: dbHealthy ? 'ok' : 'degraded',
     timestamp: new Date().toISOString(),
-    database: dbHealthy ? 'connected' : 'disconnected'
+    database: dbHealthy ? 'connected' : 'disconnected',
   });
 });
 
 // Scan route (optional auth - saves to history if authenticated)
 app.post('/api/scan', optionalAuthMiddleware, validateScanRequest, scanController);
 
-// Auth routes
-app.post('/api/auth/register', rateLimit, registerController);
-app.post('/api/auth/login', rateLimit, loginController);
+// Auth routes (rate limit is applied globally via `app.use(rateLimit)` above;
+// applying it again here double-counts and rejects legitimate requests).
+app.post('/api/auth/register', registerController);
+app.post('/api/auth/login', loginController);
 app.get('/api/auth/me', authMiddleware, meController);
 
 // History routes (require auth)
@@ -81,20 +103,73 @@ app.get('/api/schedules/:id', authMiddleware, getScheduleController);
 app.patch('/api/schedules/:id', authMiddleware, updateScheduleController);
 app.delete('/api/schedules/:id', authMiddleware, deleteScheduleController);
 
+// Express error-handling middleware (must be after all routes, before SPA)
+app.use(
+  (
+    err: unknown,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction
+  ): void => {
+    // body-parser errors (bad JSON 400, too large 413) carry their own client status.
+    const status = (err as { status?: number }).status;
+    if (status && status >= 400 && status < 500) {
+      res.status(status).json({ error: (err as Error).message });
+      return;
+    }
+    logger.error('Unhandled error', { error: err });
+    res.status(500).json({ error: 'Internal server error' });
+  }
+);
+
 // Setup Swagger UI
 setupSwagger(app);
 
 // Connect to DB and start server
-connectDB()
-  .then(() => {
-    app.listen(PORT, () => {
-      logger.info(`Moat Cat backend running on http://localhost:${PORT}`);
-      logger.info(`Swagger UI available at http://localhost:${PORT}/api-docs`);
-    });
-  })
-  .catch((err) => {
-    logger.error('Failed to connect to MongoDB', { error: err });
-    process.exit(1);
+// The listener starts immediately and never waits on Mongo: with a late or
+// missing DB, /health answers 503 until db/mongo.ts's background reconnect
+// lands (compose start order, a db restart, a slow first boot).
+void connectDB()
+  .then(() => true)
+  .catch(() => false)
+  .then((ok) => {
+    if (!ok) {
+      logger.warn(
+        'Starting without MongoDB: DB-backed routes (auth, history, schedules) will fail until it connects'
+      );
+    }
   });
+const server = app.listen(PORT, () => {
+  logger.info(`Moat Coat backend running on http://localhost:${PORT}`);
+  logger.info(`Swagger UI available at http://localhost:${PORT}/api-docs`);
+});
+
+const cronWorker = process.env.NODE_ENV === 'test' ? null : startCronWorker();
+let shuttingDown = false;
+
+function shutdown(signal: string): void {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
+  logger.info(`${signal} received, shutting down gracefully`);
+  cronWorker?.stop();
+
+  const forceExit = setTimeout(() => process.exit(1), 10_000);
+  forceExit.unref();
+
+  server.close(() => {
+    void closeDB()
+      .catch((error) => {
+        logger.error('Failed to close MongoDB connection', { error });
+      })
+      .finally(() => {
+        clearTimeout(forceExit);
+        process.exit(0);
+      });
+  });
+}
+
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+process.once('SIGINT', () => shutdown('SIGINT'));
 
 export { app };

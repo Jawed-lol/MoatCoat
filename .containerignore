@@ -1,0 +1,20 @@
+# Keep the build context small: deps are installed inside the image, the SPA
+# is built in stage 1, and the git history is not needed by any layer.
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Build output — stage 1 produces its own.
+dist/
+frontend/dist/
+backend/dist/
+
+.git/
+.gitignore
+
+*.log
+*.tsbuildinfo
+
+# Local-only files.
+.env
+.env.*

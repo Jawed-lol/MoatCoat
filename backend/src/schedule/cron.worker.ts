@@ -1,64 +1,51 @@
-import { connectDB, getDB } from '../db/mongo.js';
+import { getDB } from '../db/mongo.js';
 import { getDueSchedules, updateScheduleAfterRun, calculateNextRun } from './schedule.service.js';
 import { scanUrl } from '../scan/scan.service.js';
 import { saveScan } from '../history/history.service.js';
 import { logger } from '../utils/logger.js';
 
-const CRON_INTERVAL_MS = 60_000; // Check every minute
+const CRON_INTERVAL_MS = 60_000;
 
-let shuttingDown = false;
+/** Auto-deactivate a schedule after this many consecutive scan failures. */
+const MAX_CONSECUTIVE_FAILURES = 5;
 
-process.on('SIGTERM', () => {
-  logger.info('SIGTERM received, shutting down gracefully');
-  shuttingDown = true;
-});
+export interface CronWorker {
+  stop(): void;
+}
 
-process.on('SIGINT', () => {
-  logger.info('SIGINT received, shutting down gracefully');
-  shuttingDown = true;
-});
+export function startCronWorker(intervalMs = CRON_INTERVAL_MS): CronWorker {
+  let running = false;
+  let stopped = false;
 
-process.on('beforeExit', async () => {
-  logger.info('Process exiting, closing DB connection');
-  const { closeDB } = await import('../db/mongo.js');
-  await closeDB();
-});
-
-async function runCron(): Promise<void> {
-  logger.info('Cron worker started');
-
-  try {
-    await connectDB();
-    logger.info('Connected to MongoDB');
-  } catch (err) {
-    logger.error('Failed to connect to MongoDB', { error: err });
-    process.exit(1);
-  }
-
-  setInterval(async () => {
-    if (shuttingDown) {
-      logger.info('Shutting down, stopping cron interval');
-      return;
-    }
+  const run = async (): Promise<void> => {
+    if (running || stopped) return;
+    running = true;
 
     try {
       const dueSchedules = await getDueSchedules();
-
-      if (dueSchedules.length === 0) {
-        return;
-      }
+      if (dueSchedules.length === 0) return;
 
       logger.info(`Found ${dueSchedules.length} due schedule(s)`);
 
       for (const schedule of dueSchedules) {
-        if (shuttingDown) break;
+        if (stopped) break;
+        if (!schedule._id) continue;
 
-        // Atomically claim the schedule to prevent duplicate runs
-        const claimed = await getDB().collection('scheduled_scans').findOneAndUpdate(
-          { _id: schedule._id, nextRunAt: { $lte: new Date() }, isActive: true },
-          { $set: { nextRunAt: calculateNextRun(new Date(), schedule.frequency) } },
-          { returnDocument: 'after' }
-        );
+        // Atomically advance the schedule before scanning so another worker
+        // cannot claim the same run while this one is still in progress.
+        // Step from the slot that was due, not from now, so runs don't creep later each
+        // tick; after downtime, restart from now instead of replaying every missed slot.
+        const now = new Date();
+        let nextRunAt = calculateNextRun(schedule.nextRunAt, schedule.frequency);
+        if (nextRunAt <= now) nextRunAt = calculateNextRun(now, schedule.frequency);
+
+        const claimed = await getDB()
+          .collection('scheduled_scans')
+          .findOneAndUpdate(
+            { _id: schedule._id, nextRunAt: { $lte: now }, isActive: true },
+            { $set: { nextRunAt } },
+            { returnDocument: 'after' }
+          );
 
         if (!claimed) {
           logger.info(`Schedule ${schedule._id} already claimed by another worker`);
@@ -76,26 +63,54 @@ async function runCron(): Promise<void> {
             score: result.score,
             maxScore: result.maxScore,
             headers: result.headers,
-            catMessage: result.catMessage,
+            gradeMessage: result.gradeMessage,
             scheduledScanId: schedule._id,
           });
 
-          await updateScheduleAfterRun(schedule._id!);
+          await updateScheduleAfterRun(schedule._id);
 
-          logger.info(`Completed scheduled scan for ${schedule.url} (grade: ${result.grade}, score: ${result.score})`);
+          logger.info(
+            `Completed scheduled scan for ${schedule.url} (grade: ${result.grade}, score: ${result.score})`
+          );
         } catch (err) {
           logger.error(`Error running scheduled scan ${schedule._id}`, { error: err });
+
+          // Track consecutive failures; auto-deactivate after MAX_CONSECUTIVE_FAILURES
+          // so a broken schedule doesn't fail silently forever.
+          const existing = schedule.failureCount ?? 0;
+          const nextFailure = existing + 1;
+          const update: { $set: { failureCount: number; updatedAt: Date; isActive?: boolean } } = {
+            $set: { failureCount: nextFailure, updatedAt: new Date() },
+          };
+          if (nextFailure >= MAX_CONSECUTIVE_FAILURES) {
+            update.$set.isActive = false;
+          }
+          await getDB().collection('scheduled_scans').updateOne({ _id: schedule._id }, update);
+          if (nextFailure >= MAX_CONSECUTIVE_FAILURES) {
+            logger.warn(
+              `Schedule ${schedule._id} deactivated after ${nextFailure} consecutive failures`
+            );
+          }
         }
       }
     } catch (err) {
+      // Mongo may still be starting. Keep the interval alive and retry later.
       logger.error('Error in cron worker', { error: err });
+    } finally {
+      running = false;
     }
-  }, CRON_INTERVAL_MS);
+  };
 
-  logger.info(`Cron worker running (interval: ${CRON_INTERVAL_MS}ms)`);
+  const timer = setInterval(() => void run(), intervalMs);
+  void run();
+  logger.info(`Cron worker running (interval: ${intervalMs}ms)`);
+
+  return {
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      clearInterval(timer);
+      logger.info('Cron worker stopped');
+    },
+  };
 }
-
-runCron().catch((err) => {
-  logger.error('Failed to start cron worker', { error: err });
-  process.exit(1);
-});

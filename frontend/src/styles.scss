@@ -1,1 +1,576 @@
-/* You can add global styles to this file, and also import other style files */
+/* ==========================================================================
+   Moat Coat — The Medical Inspector's Field Chart
+   Bottle-green board, cream clipped stock, iron-gall ink, oxblood alarm.
+   ========================================================================== */
+
+@use './app/_inspection-tokens' as *;
+
+/* ---- Reset ---- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--board);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.55;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* ---- Browser surfaces are part of the board ---- */
+::selection {
+  background: var(--alarm);
+  color: var(--stock);
+}
+
+input,
+textarea {
+  caret-color: var(--alarm);
+}
+
+/* The only glowing thing on the page: a 2px outline, offset 2px (DESIGN.md:189).
+   slate-deep because slate on the board is 1.9:1 — under the 3:1 non-text floor. */
+:focus-visible {
+  outline: 2px solid var(--slate-deep);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+* {
+  scrollbar-color: var(--slate) var(--stock-shade);
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--stock-shade);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--slate);
+  border: 3px solid var(--stock-shade);
+  border-radius: var(--radius-full);
+}
+
+/* ==========================================================================
+   Layout
+   ========================================================================== */
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 var(--space-lg);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.grid-3 {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.grid-chart {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.prose {
+  max-width: var(--measure);
+}
+
+/* ==========================================================================
+   The clipboard: sheets of stock clipped to the board
+   ========================================================================== */
+.sheet {
+  @include sheet;
+}
+
+.sheet-pad {
+  padding: var(--space-xl);
+}
+
+/* ==========================================================================
+   Display voice — condensed industrial grotesque, tracked
+   ========================================================================== */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  line-height: 1.1;
+  /* The board is the ground; iron-gall ink is only legible on stock, so a
+     heading opts in below. Never make ink the default again — it is 1.15:1
+     on --board. */
+  color: var(--stock);
+}
+
+/* A clipped sheet of stock carries iron-gall ink. */
+.sheet h1,
+.sheet h2,
+.sheet h3,
+.sheet h4,
+.slip h1,
+.slip h2,
+.slip h3,
+.slip h4 {
+  color: var(--ink);
+}
+
+h1 {
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+p {
+  max-width: var(--measure);
+}
+
+/* Reference code: citation numbers, plan addresses, weights. */
+.ref {
+  font-family: var(--font-ref);
+  font-size: 0.8125rem;
+  letter-spacing: var(--track-ref);
+  font-variant-numeric: tabular-nums;
+}
+
+/* WCAG 2.2 SC 2.5.8 target size: 24px minimum height. Shared by the four
+   back/alt links, which share this and nothing else. */
+.target-min {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The grade band — a rubber stamp: opaque box, deep ink, three inks only. */
+.stamp {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  transform: rotate(-2deg);
+  animation: stamp-settle 280ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.stamp--pass {
+  color: var(--stamp-pass);
+}
+
+.stamp--mid {
+  color: var(--stamp-mid);
+}
+
+.stamp--fail {
+  color: var(--stamp-fail);
+}
+
+.stamp-grade {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  line-height: 0.9;
+}
+
+.stamp-score {
+  font-family: var(--font-ref);
+  font-size: 0.9375rem;
+  letter-spacing: var(--track-ref);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Buttons — squared, no pills, no gradients
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  /* 8px vertical, 16px horizontal (DESIGN.md:172). */
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  font-size: 0.9375rem;
+  border: 1px solid var(--rule-strong);
+  background: var(--stock-raised);
+  color: var(--ink);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--board);
+  color: var(--stock);
+  border-color: var(--board-deep);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--board-edge);
+}
+
+.btn--alarm {
+  background: var(--alarm);
+  color: var(--stock);
+  border-color: var(--alarm-deep);
+}
+
+.btn--alarm:hover:not(:disabled) {
+  background: var(--alarm-deep);
+}
+
+/* Like the headings above: the board is the ground, so a control opts
+   into the dark ink inside a sheet and takes the inverted ink bare. */
+.btn--quiet {
+  background: transparent;
+  border-color: var(--ink-on-board);
+  color: var(--ink-on-board);
+}
+
+.btn--quiet:hover:not(:disabled) {
+  color: var(--stock);
+  border-color: var(--ink-faint-on-board);
+}
+
+.sheet .btn--quiet,
+.slip .btn--quiet {
+  border-color: var(--rule);
+  color: var(--ink-soft);
+}
+
+.sheet .btn--quiet:hover:not(:disabled),
+.slip .btn--quiet:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--ink-faint);
+}
+
+.btn--lg {
+  padding: var(--space-lg) var(--space-2xl);
+  font-size: 1.0625rem;
+}
+
+.btn--sm {
+  padding: var(--space-sm) var(--space-md);
+  font-size: 0.8125rem;
+}
+
+.btn--full {
+  width: 100%;
+}
+
+/* ==========================================================================
+   Fields — ruled lines on stock
+   ========================================================================== */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.field-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.input {
+  width: 100%;
+  padding: var(--space-md);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--stock-raised);
+  color: var(--ink);
+  font-family: var(--font-ref);
+  font-size: 0.9375rem;
+  letter-spacing: var(--track-ref);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.input::placeholder {
+  color: var(--ink-faint);
+}
+
+.input:focus {
+  border-color: var(--slate);
+}
+
+/* A rejected URL gets the shipped error voice, not a native tooltip. */
+.input--error,
+.input--error:focus {
+  border-color: var(--alarm);
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+  /* Keeps the trailing word off a line of its own (detector straggler). */
+  text-wrap: pretty;
+}
+
+.field-error {
+  font-size: 0.8125rem;
+  color: var(--alarm);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Tags and weight bars
+   ========================================================================== */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 2px var(--space-sm);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ref);
+  font-weight: 500;
+  letter-spacing: var(--track-ref);
+  font-size: 0.812rem;
+}
+
+.tag--pass {
+  color: var(--stamp-pass);
+}
+
+.tag--mid {
+  color: var(--ink);
+}
+
+.tag--fail {
+  color: var(--stamp-fail);
+}
+
+.tag--slate {
+  color: var(--slate);
+}
+
+/* The ruled weight bar: the header's share of the total, drawn to 8pt rules. */
+.weight-bar {
+  position: relative;
+  height: 10px;
+  border: 1px solid var(--rule-strong);
+  background: var(--stock-shade);
+  overflow: hidden;
+}
+
+.weight-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ink);
+}
+
+.weight-bar--fail .weight-bar__fill {
+  background: var(--stamp-fail);
+}
+
+.weight-bar--pass .weight-bar__fill {
+  background: var(--stamp-pass);
+}
+
+/* A partial header is the secondary field: slate, never ink, never the alarm. */
+.weight-bar--mid .weight-bar__fill {
+  background: var(--slate);
+}
+
+/* ==========================================================================
+   The erratum slip
+   ========================================================================== */
+.slip {
+  background: var(--stock-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  /* The interrupting band is painted, not a border accent on a clipped corner. */
+  box-shadow:
+    inset 0 3px 0 var(--slate),
+    var(--shadow);
+  padding: var(--space-lg);
+  animation: slip-drop 220ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+/* ==========================================================================
+   Empty / loading
+   ========================================================================== */
+.empty {
+  text-align: center;
+  padding: var(--space-2xl) var(--space-lg);
+}
+
+.empty p {
+  color: var(--ink-faint);
+  margin: 0 auto var(--space-lg);
+}
+
+.loading {
+  text-align: center;
+  padding: var(--space-xl);
+  /* Bare on the board, never inside a sheet.
+     shortcut: no in-sheet variant exists; add one here if a sheet ever
+     shows a loading state. */
+  color: var(--ink-faint-on-board);
+}
+
+/* The alarm line. Defined globally, not in one component's sheet: five
+   components render `.alert`, and emulated view encapsulation scoped the
+   rule to one of them, so the other four inherited --ink (1.15:1 on the
+   board). */
+.alert {
+  font-family: var(--font-ref);
+  font-size: 0.8125rem;
+  /* Bare on the board by default; a sheet opts into the oxblood ink, the
+     same split the headings use. */
+  color: var(--alarm-on-board);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--alarm-on-board);
+}
+
+.sheet .alert,
+.slip .alert {
+  color: var(--alarm);
+  border-top-color: var(--alarm);
+}
+
+/* ==========================================================================
+   Motion — ink settles, nothing slides
+   ========================================================================== */
+@keyframes stamp-settle {
+  from {
+    opacity: 0;
+    transform: rotate(-3deg) scale(1.12);
+  }
+
+  to {
+    opacity: 1;
+    transform: rotate(-2deg) scale(1);
+  }
+}
+
+@keyframes slip-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Reduced motion keeps the state change — the ink still arrives, it just does
+   not travel. Both authored moments become plain cross-fades, and hover
+   feedback survives at a shorter duration rather than being deleted. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes stamp-settle {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slip-drop {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  .stamp,
+  .slip {
+    animation-duration: 160ms;
+    animation-timing-function: ease-out;
+  }
+
+  *,
+  *::before,
+  *::after {
+    /* --transition-fast is a full shorthand (120ms + easing), so a calc()
+       around it is invalid and dropped — write the half-literal instead. */
+    transition-duration: 60ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 900px) {
+  .grid-chart {
+    grid-template-columns: 1fr;
+  }
+}

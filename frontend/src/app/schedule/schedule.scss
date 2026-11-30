@@ -1,304 +1,140 @@
-.schedule-container {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-}
+@use '../_inspection-tokens' as *;
 
-.schedule-header {
+.schedule-page {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding-top: var(--space-2xl);
+  padding-bottom: var(--space-2xl);
+}
+
+.schedule-head {
+  display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-lg);
 }
 
-.schedule-header h1 {
-  margin: 0;
-  color: #1a1a2e;
+.schedule-head h1 {
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
 }
 
-.create-form-card {
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
+.schedule-sub {
+  color: var(--slate-on-board);
+  max-width: 56ch;
 }
 
-.create-form-card h2 {
-  margin: 0 0 1rem;
-  color: #1a1a2e;
-}
-
-.form-group {
-  margin-bottom: 1rem;
-}
-
-.form-group label {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #374151;
-  margin-bottom: 0.375rem;
-}
-
-.form-group input,
-.form-group select {
-  width: 100%;
-  padding: 0.625rem 0.875rem;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  color: #1a1a2e;
-  background: #fff;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-
-  &:focus {
-    outline: none;
-    border-color: #4f46e5;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
-  }
-}
-
-.error-text {
-  display: block;
-  margin-top: 0.375rem;
-  font-size: 0.75rem;
-  color: #ef4444;
+/* ---- The filing form, inset as a sheet ---- */
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  max-width: 34rem;
 }
 
 .form-actions {
   display: flex;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
 }
 
-.error-banner {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-  padding: 1rem;
-  border-radius: 8px;
-  margin-bottom: 1.5rem;
-}
-
-.loading,
-.empty-state {
-  text-align: center;
-  padding: 3rem;
-  color: #6b6b8a;
-}
-
-.empty-state button {
-  margin-top: 1rem;
-}
-
-.schedules-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.schedule-card {
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+/* ---- The standing orders, ruled rows ---- */
+.orders {
+  list-style: none;
+  padding: 0;
+  margin: 0;
   overflow: hidden;
 }
 
-.schedule-main {
+.order-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  padding: 1.25rem;
-  gap: 1rem;
-  border-bottom: 1px solid #e5e7eb;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  border-bottom: 1px solid var(--rule-strong);
 }
 
-.schedule-url {
+.order-row:last-child {
+  border-bottom: 0;
+}
+
+.order-main {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
-  min-width: 250px;
+  gap: var(--space-sm);
+  min-width: 0;
+  flex: 1 1 22rem;
 }
 
-.schedule-url a {
-  color: #4f46e5;
-  text-decoration: none;
+.order-url {
+  font-family: var(--font-ref);
+  font-size: 0.9375rem;
   word-break: break-all;
-  font-weight: 500;
-  &:hover {
-    text-decoration: underline;
-  }
+  color: var(--ink);
 }
 
-.frequency-badge {
-  display: inline-block;
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
-  width: fit-content;
+.order-url:hover {
+  color: var(--slate);
 }
 
-.frequency-badge.daily {
-  background: #dbeafe;
-  color: #1e40af;
-}
-.frequency-badge.weekly {
-  background: #e0e7ff;
-  color: #3730a3;
-}
-.frequency-badge.monthly {
-  background: #fce7f3;
-  color: #9d174d;
-}
-
-.schedule-meta {
+.order-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  font-size: 0.875rem;
-  color: #6b6b8a;
+  gap: var(--space-sm);
 }
 
-.status-badge {
-  padding: 0.25rem 0.625rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
+.order-run {
+  color: var(--ink-faint);
 }
 
-.status-badge.active {
-  background: #d1fae5;
-  color: #065f46;
-}
-.status-badge.inactive {
-  background: #f3f4f6;
-  color: #374151;
-}
-
-.edit-form {
-  background: #f9fafb;
-  padding: 1.25rem;
-  border-top: 1px solid #e5e7eb;
-}
-
-.edit-form form {
+.order-edit {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
   align-items: flex-end;
+  gap: var(--space-lg);
 }
 
-.edit-field {
+.order-edit .field {
+  min-width: 12rem;
+}
+
+.order-actions {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }
 
-.edit-field label {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #6b6b8a;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
-}
-
-.edit-field select,
-.edit-field input[type='checkbox'] {
-  padding: 0.5rem;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.875rem;
-}
-
-.edit-actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.schedule-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.btn {
-  padding: 0.625rem 1.125rem;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 0.8125rem;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s;
+/* ---- Inline checkbox ---- */
+.checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+  gap: var(--space-sm);
+  font-family: var(--font-ref);
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  padding-bottom: var(--space-sm);
 }
 
-.btn-primary {
-  background: #4f46e5;
-  color: #fff;
-  &:hover:not(:disabled) {
-    background: #4338ca;
-  }
+.checkbox input {
+  accent-color: var(--board);
 }
 
-.btn-secondary {
-  background: #f3f4f6;
-  color: #374151;
-  &:hover:not(:disabled) {
-    background: #e5e7eb;
-  }
+/* ---- The empty state ---- */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  max-width: 34rem;
 }
 
-.btn-ghost {
-  background: transparent;
-  color: #6b6b8a;
-  &:hover:not(:disabled) {
-    background: #f3f4f6;
-    color: #374151;
-  }
-}
-
-.btn-danger {
-  color: #ef4444;
-  &:hover:not(:disabled) {
-    background: #fef2f2;
-    color: #991b1b;
-  }
-}
-
-.logout-link {
-  margin-top: 2rem;
-  text-align: center;
-}
-
-@media (max-width: 640px) {
-  .schedule-main {
-    flex-direction: column;
+@media (max-width: 700px) {
+  .order-row {
     align-items: flex-start;
-  }
-
-  .edit-form form {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .edit-field {
-    width: 100%;
   }
 }

@@ -1,22 +1,17 @@
+import { randomBytes } from 'node:crypto';
 import { getScansCollection } from '../db/mongo.js';
 import { ScanHistory, PaginatedScans, HeaderResult, ChartDataPoint } from './history.model.js';
 import { ObjectId } from 'mongodb';
+import { SCORED_HEADERS } from '../scan/scoring/constants.js';
 
-const ALLOWED_HEADERS = new Set([
-  'content-security-policy',
-  'strict-transport-security',
-  'x-frame-options',
-  'x-content-type-options',
-  'referrer-policy',
-  'permissions-policy',
-]);
+const ALLOWED_HEADERS = new Set(SCORED_HEADERS.map((rule) => rule.name.toLowerCase()));
 
 function scansCollection() {
   return getScansCollection();
 }
 
 function filterHeaders(headers: HeaderResult[]): HeaderResult[] {
-  return headers.filter(h => ALLOWED_HEADERS.has(h.name.toLowerCase()));
+  return headers.filter((h) => ALLOWED_HEADERS.has(h.name.toLowerCase()));
 }
 
 export async function saveScan(
@@ -27,7 +22,7 @@ export async function saveScan(
     score: number;
     maxScore: number;
     headers: HeaderResult[];
-    catMessage: string;
+    gradeMessage: string;
     scheduledScanId?: ObjectId;
   }
 ): Promise<ScanHistory> {
@@ -42,7 +37,7 @@ export async function saveScan(
     score: scanData.score,
     maxScore: scanData.maxScore,
     headers: filterHeaders(scanData.headers),
-    catMessage: scanData.catMessage,
+    gradeMessage: scanData.gradeMessage,
     isPublic: false,
     scheduledScanId: scanData.scheduledScanId,
   };
@@ -90,22 +85,34 @@ export async function getScanById(userId: string, scanId: string): Promise<ScanH
 
 export async function getScanHistoryByUrl(userId: string, url: string): Promise<ChartDataPoint[]> {
   const scans = scansCollection();
+  // Stored URLs are the post-fetch normalised form, which always carries a trailing
+  // slash on the root path. A pasted URL usually does not, so the same page used to
+  // look empty. Query both spellings rather than rewriting stored data.
+  const candidates = chartUrlCandidates(url);
   const items = await scans
-    .find({ userId: new ObjectId(userId), url })
+    .find({ userId: new ObjectId(userId), url: { $in: candidates } })
     .sort({ scannedAt: 1 })
-    .project({ scannedAt: 1, score: 1, _id: 0 })
+    .project({ scannedAt: 1, score: 1, grade: 1, _id: 0 })
     .toArray();
 
   return items.map((item) => ({
     date: item.scannedAt.toISOString(),
     score: item.score,
+    grade: item.grade,
   }));
 }
 
-export async function getScanByIdAnyUser(scanId: string): Promise<ScanHistory | null> {
-  const scans = scansCollection();
-  const scan = await scans.findOne({ _id: new ObjectId(scanId) });
-  return scan || null;
+/** The stored form plus the form a pasted URL would take, deduped. */
+function chartUrlCandidates(value: string): string[] {
+  let normalised: string;
+  try {
+    normalised = new URL(value).toString();
+  } catch {
+    // Not a URL at all: compare it verbatim rather than dropping the lookup.
+    return [value];
+  }
+  const withoutTrailingSlash = normalised.replace(/\/$/, '');
+  return [...new Set([normalised, withoutTrailingSlash])];
 }
 
 export async function getScanByShareToken(token: string): Promise<ScanHistory | null> {
@@ -115,24 +122,24 @@ export async function getScanByShareToken(token: string): Promise<ScanHistory | 
 }
 
 export async function generateShareToken(scanId: string, userId: string): Promise<string> {
-  const { randomBytes } = await import('crypto');
   const scans = scansCollection();
+  const scan = await scans.findOne({ _id: new ObjectId(scanId), userId: new ObjectId(userId) });
+  if (!scan) throw new Error('Scan not found');
+  // Sharing twice must not break the link already handed out.
+  if (scan.isPublic && scan.shareToken) return scan.shareToken;
+
   const token = randomBytes(16).toString('hex');
-
-  const result = await scans.findOneAndUpdate(
-    { _id: new ObjectId(scanId), userId: new ObjectId(userId) },
-    { $set: { isPublic: true, shareToken: token } },
-    { returnDocument: 'after' }
-  );
-
-  if (!result) throw new Error('Scan not found');
+  await scans.updateOne({ _id: scan._id }, { $set: { isPublic: true, shareToken: token } });
   return token;
 }
 
-export async function revokeShareToken(scanId: string, userId: string): Promise<void> {
+export async function revokeShareToken(scanId: string, userId: string): Promise<boolean> {
   const scans = scansCollection();
-  await scans.updateOne(
-    { _id: new ObjectId(scanId), userId: new ObjectId(userId) },
+  // isPublic in the filter: a scan that is not yours or not shared matches nothing, so
+  // the caller can tell a real revoke from an attempt it must answer 404 to.
+  const result = await scans.updateOne(
+    { _id: new ObjectId(scanId), userId: new ObjectId(userId), isPublic: true },
     { $set: { isPublic: false }, $unset: { shareToken: '' } }
   );
+  return result.modifiedCount > 0;
 }

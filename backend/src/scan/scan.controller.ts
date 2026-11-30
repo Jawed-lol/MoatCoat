@@ -7,16 +7,14 @@ import { logger } from '../utils/logger.js';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
-function getErrorMessage(message: string): string {
-  if (isProduction) {
-    if (message.includes('Blocked')) return 'Invalid URL';
-    if (message.includes('timeout') || message.includes('Timeout')) return 'Request timed out';
-    if (message.includes('fetch') || message.includes('DNS') || message.includes('network'))
-      return 'Failed to reach target';
-    return 'Internal server error';
-  }
-  return message;
-}
+const FETCH_ERRORS: Record<FetchError['code'], { status: number; publicMessage: string }> = {
+  BLOCKED: { status: 400, publicMessage: 'Invalid URL' },
+  INVALID_URL: { status: 400, publicMessage: 'Invalid URL' },
+  TIMEOUT: { status: 502, publicMessage: 'Request timed out' },
+  NETWORK_ERROR: { status: 502, publicMessage: 'Failed to reach target' },
+  DNS_ERROR: { status: 502, publicMessage: 'Failed to reach target' },
+  REDIRECT_LIMIT: { status: 502, publicMessage: 'Too many redirects' },
+};
 
 export async function scanController(req: AuthRequest, res: Response): Promise<void> {
   try {
@@ -32,7 +30,7 @@ export async function scanController(req: AuthRequest, res: Response): Promise<v
           score: result.score,
           maxScore: result.maxScore,
           headers: result.headers,
-          catMessage: result.catMessage,
+          gradeMessage: result.gradeMessage,
         });
         historyId = history._id?.toString() ?? '';
       } catch (e) {
@@ -42,41 +40,12 @@ export async function scanController(req: AuthRequest, res: Response): Promise<v
 
     res.status(200).json({ ...result, _id: historyId });
   } catch (e) {
-    let status = 500;
-    let message = e instanceof Error ? e.message : 'Internal server error';
-
     if (e instanceof FetchError) {
-      switch (e.code) {
-        case 'BLOCKED':
-        case 'INVALID_URL':
-          status = 400;
-          break;
-        case 'TIMEOUT':
-        case 'NETWORK_ERROR':
-        case 'DNS_ERROR':
-          status = 502;
-          break;
-        case 'REDIRECT_LIMIT':
-          status = 502;
-          break;
-        default:
-          status = 500;
-      }
-      message = getErrorMessage(message);
-    } else if (message.includes('Blocked')) {
-      status = 400;
-      message = getErrorMessage(message);
-    } else if (message.includes('timeout') || message.includes('Timeout')) {
-      status = 502;
-      message = getErrorMessage(message);
-    } else if (message.includes('fetch') || message.includes('DNS') || message.includes('network')) {
-      status = 502;
-      message = getErrorMessage(message);
-    } else {
-      logger.error('Scan error', { error: e });
-      message = getErrorMessage(message);
+      const { status, publicMessage } = FETCH_ERRORS[e.code];
+      res.status(status).json({ error: isProduction ? publicMessage : e.message });
+      return;
     }
-
-    res.status(status).json({ error: message });
+    logger.error('Scan error', { error: e });
+    res.status(500).json({ error: 'Internal server error' });
   }
 }

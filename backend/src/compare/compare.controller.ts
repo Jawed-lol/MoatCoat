@@ -1,11 +1,13 @@
+import { ObjectId } from 'mongodb';
 import {
-  getScanByIdAnyUser,
+  getScanById,
   generateShareToken,
   revokeShareToken,
   getScanByShareToken,
 } from '../history/history.service.js';
 import { AuthRequest } from '../auth/auth.middleware.js';
 import { Response } from 'express';
+import { ScanHistory } from '../history/history.model.js';
 
 function getQueryParam(
   query: Record<string, string | string[] | undefined>,
@@ -37,27 +39,15 @@ export async function compareController(req: AuthRequest, res: Response): Promis
       return;
     }
 
-    const [scan1, scan2] = await Promise.all([
-      getScanByIdAnyUser(scanId1),
-      getScanByIdAnyUser(scanId2),
-    ]);
+    // Only your own scans: a shared scan is reachable by its token, never by its guessable ID.
+    const userId = req.user?.userId ?? '';
+    const [scan1, scan2] =
+      ObjectId.isValid(scanId1) && ObjectId.isValid(scanId2)
+        ? await Promise.all([getScanById(userId, scanId1), getScanById(userId, scanId2)])
+        : [null, null];
 
     if (!scan1 || !scan2) {
       res.status(404).json({ error: 'One or both scans not found' });
-      return;
-    }
-
-    // Verify user owns at least one of the scans (or both are public)
-    const userId = req.user?.userId;
-    if (userId) {
-      const ownsOne = scan1.userId.toString() === userId || scan2.userId.toString() === userId;
-      const bothPublic = scan1.isPublic && scan2.isPublic;
-      if (!ownsOne && !bothPublic) {
-        res.status(403).json({ error: "Cannot compare scans you don't own" });
-        return;
-      }
-    } else if (!scan1.isPublic || !scan2.isPublic) {
-      res.status(403).json({ error: 'Authentication required for private scans' });
       return;
     }
 
@@ -85,19 +75,25 @@ export async function compareController(req: AuthRequest, res: Response): Promis
   }
 }
 
-function computeDiff(scan1: any, scan2: any) {
+function computeDiff(scan1: ScanHistory, scan2: ScanHistory) {
   const gradeOrder = ['F', 'D-', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+'];
   const grade1Idx = gradeOrder.indexOf(scan1.grade);
   const grade2Idx = gradeOrder.indexOf(scan2.grade);
   const gradeDelta = grade2Idx - grade1Idx;
 
-  const headersDiff = scan1.headers.map((h1: any) => {
-    const h2 = scan2.headers.find((h: any) => h.name === h1.name);
+  const allNames = new Set([
+    ...scan1.headers.map((h) => h.name),
+    ...scan2.headers.map((h) => h.name),
+  ]);
+
+  const headersDiff = Array.from(allNames).map((name) => {
+    const h1 = scan1.headers.find((h) => h.name === name);
+    const h2 = scan2.headers.find((h) => h.name === name);
     return {
-      name: h1.name,
-      scan1: { status: h1.status, score: h1.score },
+      name,
+      scan1: { status: h1?.status || 'zero', score: h1?.score || 0 },
       scan2: { status: h2?.status || 'zero', score: h2?.score || 0 },
-      delta: (h2?.score || 0) - h1.score,
+      delta: (h2?.score || 0) - (h1?.score || 0),
     };
   });
 
@@ -122,12 +118,11 @@ export async function shareController(req: AuthRequest, res: Response): Promise<
 
     res.json({ shareToken: token, shareUrl });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Failed to generate share link';
-    if (message === 'Scan not found') {
-      res.status(404).json({ error: message });
+    if (e instanceof Error && e.message === 'Scan not found') {
+      res.status(404).json({ error: e.message });
       return;
     }
-    res.status(500).json({ error: message });
+    res.status(500).json({ error: 'Failed to generate share link' });
   }
 }
 
@@ -140,7 +135,11 @@ export async function revokeShareController(req: AuthRequest, res: Response): Pr
       return;
     }
 
-    await revokeShareToken(scanId, req.user?.userId ?? '');
+    const revoked = await revokeShareToken(scanId, req.user?.userId ?? '');
+    if (!revoked) {
+      res.status(404).json({ error: 'Scan not found' });
+      return;
+    }
     res.json({ success: true });
   } catch {
     res.status(500).json({ error: 'Failed to revoke share link' });
@@ -169,7 +168,7 @@ export async function publicShareController(req: AuthRequest, res: Response): Pr
       score: scan.score,
       maxScore: scan.maxScore,
       headers: scan.headers,
-      catMessage: scan.catMessage,
+      gradeMessage: scan.gradeMessage,
       isShared: true,
     });
   } catch {

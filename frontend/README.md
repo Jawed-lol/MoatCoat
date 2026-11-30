@@ -1,59 +1,47 @@
-# Frontend
+# Moat Coat — Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.2.
+Angular 22 frontend for [Moat Coat](https://github.com/Jawed-lol/MoatCoat), a security header scanner that grades websites A+ → F.
 
-## Development server
+## What it does
 
-To start a local development server, run:
+- Scan any public URL and get a backend-scored security header grade (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy)
+- View scan history with Chart.js score trends
+- Tick two history rows to compare them side by side
+- Share a scan through a revocable public link
+- Schedule recurring scans (daily, weekly, monthly)
+- Auth (register/login) with protected routes; logs out when the session expires
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Getting started
 
 ```bash
-ng generate component component-name
+npm install
+npm start        # dev server at http://localhost:4200 (proxies /api to the backend on :3000)
+npm run build    # production build to dist/frontend
+npm test         # unit tests (Vitest)
+npm run lint     # ESLint
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Project structure
 
-```bash
-ng generate --help
+```
+src/app/
+  scan-form/      URL entry + scan submission
+  report-card/    per-scan results and grade
+  history/        scan history + Chart.js trends
+  compare/        side-by-side scan comparison
+  schedule/       scheduled rescans (standing orders)
+  share/          public share token view
+  marketing/      landing page
+  login/, register/ auth forms
+  shared/         services, models
 ```
 
-## Building
+## Tech stack
 
-To build the project run:
+- Angular 22 (standalone components, reactive forms, control flow `@if`/`@for`)
+- Chart.js 4 (score trend charts)
+- RxJS, Vitest, ESLint + Prettier
 
-```bash
-ng build
-```
+## Related
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Backend: `../backend` (Express, MongoDB, cron worker, rate limiting, SSRF protection)

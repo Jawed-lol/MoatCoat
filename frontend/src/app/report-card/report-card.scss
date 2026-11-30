@@ -1,361 +1,259 @@
-.report-card-container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  padding: 1.5rem 1rem;
-}
+@use '../_inspection-tokens' as *;
 
-.report-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  max-width: 800px;
-  margin: 0 auto 2rem;
-}
-
-.btn-back {
-  background: none;
-  border: none;
-  color: #4f46e5;
-  font-size: 1rem;
-  cursor: pointer;
-  padding: 0.5rem 0;
-  font-weight: 500;
-  transition: color 0.2s;
-}
-
-.btn-back:hover {
-  color: #3730a3;
-  text-decoration: underline;
-}
-
-.report-header h1 {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #1a1a2e;
-  margin: 0;
-}
-
-.subtitle {
-  color: #6b6b8a;
-  margin: 0;
-  font-size: 1rem;
-}
-
-.report-main {
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.grade-section {
-  background: white;
-  border-radius: 16px;
-  padding: 2.5rem;
-  text-align: center;
-  box-shadow: 0 10px 40px rgba(26, 26, 46, 0.1);
-  margin-bottom: 1.5rem;
-}
-
-.grade-badge {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1.5rem 3rem;
-  border-radius: 16px;
-  font-weight: 700;
-}
-
-.grade-badge.grade-a {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: white;
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.3);
-}
-
-.grade-badge.grade-b {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  color: white;
-  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
-}
-
-.grade-badge.grade-c {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  color: white;
-  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.3);
-}
-
-.grade-badge.grade-d {
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-  color: white;
-  box-shadow: 0 8px 24px rgba(249, 115, 22, 0.3);
-}
-
-.grade-badge.grade-f {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: white;
-  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.3);
-}
-
-.grade-letter {
-  font-size: 3.5rem;
-  line-height: 1;
-}
-
-.grade-score {
-  font-size: 1.25rem;
-  font-weight: 500;
-  opacity: 0.9;
-}
-
-.cat-message {
-  margin: 1.5rem 0 0;
-  font-size: 1.1rem;
-  color: #374151;
-  font-weight: 500;
-}
-
-.scanned-info {
-  margin: 1rem 0 0;
-  font-size: 0.85rem;
-  color: #8b8ba8;
-}
-
-.headers-section {
-  background: white;
-  border-radius: 16px;
-  padding: 2rem;
-  box-shadow: 0 10px 40px rgba(26, 26, 46, 0.1);
-}
-
-.headers-section h2 {
-  margin: 0 0 1.5rem;
-  color: #1a1a2e;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.headers-list {
+/* ==========================================================================
+   The field chart: a report sheet with the grade stamped at the top, the
+   transcript below, and the erratum slip at the right margin.
+   ========================================================================== */
+.report-page {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-lg);
+  padding-top: var(--space-2xl);
+  padding-bottom: var(--space-2xl);
 }
 
-.header-card {
-  border: 1px solid #e1e4eb;
-  border-radius: 12px;
-  overflow: hidden;
-  transition:
-    box-shadow 0.2s,
-    border-color 0.2s;
-}
-
-.header-card:hover {
-  box-shadow: 0 4px 16px rgba(26, 26, 46, 0.08);
-}
-
-.header-card.status-full {
-  border-left: 4px solid #10b981;
-}
-
-.header-card.status-partial {
-  border-left: 4px solid #f59e0b;
-}
-
-.header-card.status-zero {
-  border-left: 4px solid #ef4444;
-}
-
-.header-card-header {
+/* ---- Report sheet ---- */
+.report-sheet {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+}
+
+.report-rule {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  padding: 1rem 1.25rem;
-  background: #fafafa;
-  border-bottom: 1px solid #e1e4eb;
+  align-items: baseline;
+  gap: var(--space-sm) var(--space-lg);
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border-bottom: 1px solid var(--rule-strong);
 }
 
-.header-card-header h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #1a1a2e;
-}
-
-.status-badge {
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.status-badge.status-full {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.status-badge.status-partial {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.status-badge.status-zero {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.header-value {
-  padding: 1rem 1.25rem;
-  background: #fafafa;
-  border-bottom: 1px solid #e1e4eb;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  max-height: 120px;
-  overflow-y: auto;
-}
-
-.header-value code {
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
-  background: #f1f5f9;
-  padding: 0.125rem 0.375rem;
-  border-radius: 4px;
-  word-break: break-all;
-  display: block;
-  white-space: pre-wrap;
-}
-
-.header-value.missing {
-  color: #8b8ba8;
-  font-style: normal;
-}
-
-.header-value.missing em {
-  color: #8b8ba8;
-}
-
-.explanation {
-  padding: 0 1.25rem 1.25rem;
-}
-
-.explanation summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: #4f46e5;
-  padding: 0.75rem 0;
-  list-style: none;
+.report-id {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: baseline;
+  gap: var(--space-sm);
 }
 
-.explanation summary::-webkit-details-marker {
-  display: none;
-}
-
-.explanation summary::before {
-  content: '▸';
-  font-size: 0.75rem;
-  transition: transform 0.2s;
-}
-
-.explanation[open] summary::before {
-  transform: rotate(90deg);
-}
-
-.explanation-content {
-  padding-top: 0.5rem;
-  animation: slideDown 0.2s ease;
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.explanation-content p {
-  margin: 0 0 0.75rem;
-  color: #374151;
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-.fix {
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
-  border-radius: 8px;
-  padding: 0.875rem;
-  font-size: 0.85rem;
-  color: #0369a1;
-  line-height: 1.6;
-}
-
-.fix strong {
-  color: #0284c7;
-}
-
-.actions {
-  text-align: center;
-  margin-top: 1.5rem;
-}
-
-.btn {
-  padding: 1rem 2rem;
-  border: none;
-  border-radius: 10px;
-  font-size: 1rem;
+.report-title {
+  font-family: var(--font-display);
   font-weight: 600;
-  cursor: pointer;
-  transition:
-    transform 0.1s,
-    box-shadow 0.2s,
-    background-color 0.2s;
-  display: inline-flex;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  font-size: 1.125rem;
+}
+
+.report-kind {
+  color: var(--ink-faint);
+  text-transform: uppercase;
+}
+
+.report-site {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+}
+
+.report-url {
+  font-size: 0.9375rem;
+  word-break: break-all;
+}
+
+.report-when {
+  color: var(--ink-faint);
+}
+
+/* The grade band: the stamp, its reading, and the two actions. */
+.report-band {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
 }
 
-.btn:active:not(:disabled) {
-  transform: scale(0.98);
+.report-message {
+  flex: 1 1 20rem;
+  font-size: 1.0625rem;
+  color: var(--ink-soft);
 }
 
-.btn-primary {
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-  color: white;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }
 
-.btn-primary:hover:not(:disabled) {
-  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+.report-error {
+  padding: 0 var(--space-lg) var(--space-lg);
+  color: var(--alarm);
 }
 
-@media (max-width: 600px) {
-  .grade-badge {
-    padding: 1.25rem 2rem;
+/* ---- Transcript ---- */
+.report-body {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.chart-sheet {
+  padding: 0 var(--space-lg);
+}
+
+.sheet-heading {
+  font-size: 1.125rem;
+  padding: var(--space-lg) 0 var(--space-sm);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.transcript {
+  list-style: none;
+}
+
+.transcript-row {
+  border-bottom: 1px solid var(--rule);
+}
+
+.transcript-row:last-child {
+  border-bottom: 0;
+}
+
+/* A row is the citation line: name, weight bar, score, status. Opening it
+   re-inks its bar and drops the slip at the right margin. */
+.transcript-button {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) 1fr auto auto;
+  gap: var(--space-md);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-md) 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-left: 3px solid transparent;
+  padding-left: var(--space-sm);
+  margin-left: calc(-1 * var(--space-sm));
+  transition: border-color var(--transition-fast);
+}
+
+.transcript-button:hover {
+  border-left-color: var(--slate);
+}
+
+.transcript-row--open .transcript-button {
+  border-left-color: var(--ink);
+}
+
+.transcript-row--open {
+  background: var(--stock-shade);
+}
+
+.transcript-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  font-size: 0.9375rem;
+}
+
+.transcript-score {
+  color: var(--ink-soft);
+}
+
+.transcript-note {
+  font-size: 0.875rem;
+  color: var(--ink-faint);
+  padding: 0 0 var(--space-md) calc(var(--space-sm) + 3px);
+  max-width: var(--measure);
+}
+
+/* ---- The erratum slip ---- */
+.slip-slot {
+  position: sticky;
+  top: var(--space-lg);
+}
+
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.slip-ref {
+  color: var(--slate);
+  text-transform: uppercase;
+}
+
+.slip-heading {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.slip-fix {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.slip-value {
+  color: var(--ink-faint);
+  word-break: break-all;
+}
+
+.slip-value code {
+  font-family: var(--font-ref);
+  font-size: 0.8125rem;
+}
+
+.slip .btn {
+  align-self: flex-start;
+  margin-top: var(--space-xs);
+}
+
+.slip--empty p {
+  color: var(--ink-faint);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 900px) {
+  .report-body {
+    grid-template-columns: 1fr;
   }
 
-  .grade-letter {
-    font-size: 2.5rem;
+  .slip-slot {
+    position: static;
   }
 
-  .report-header h1 {
-    font-size: 1.5rem;
+  .report-site {
+    text-align: left;
   }
 
-  .headers-section {
-    padding: 1.5rem;
+  .transcript-button {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'name score'
+      'bar bar'
+      'tag tag';
   }
 
-  .header-card-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
+  .transcript-name {
+    grid-area: name;
+  }
+
+  .transcript-score {
+    grid-area: score;
+  }
+
+  .chart-bar {
+    grid-area: bar;
+  }
+
+  .tag {
+    grid-area: tag;
+    justify-self: start;
   }
 }

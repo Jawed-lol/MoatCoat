@@ -10,13 +10,18 @@ export interface HeaderResult {
 }
 
 export interface ScanResult {
+  _id?: string;
   url: string;
+  /** Live scans only: the HTTP status of the graded response. */
+  statusCode?: number;
   scannedAt: string;
   grade: string;
   score: number;
   maxScore: number;
   headers: HeaderResult[];
-  catMessage: string;
+  gradeMessage: string;
+  isPublic?: boolean;
+  shareToken?: string;
   isShared?: boolean;
 }
 
@@ -84,12 +89,4 @@ export interface ScheduledScan {
 export interface ScheduleRequest {
   url: string;
   frequency: 'daily' | 'weekly' | 'monthly';
-}
-
-export interface PaginatedSchedules {
-  schedules: ScheduledScan[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
 }

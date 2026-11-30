@@ -1,15 +1,9 @@
 import { ObjectId } from 'mongodb';
+import { HeaderResult } from '../scan/scoring/constants.js';
 
-export interface HeaderResult {
-  name: string;
-  present: boolean;
-  value: string;
-  status: 'full' | 'partial' | 'zero';
-  score: number;
-  maxScore: number;
-  explanation: string;
-  fix: string;
-}
+// One definition of a graded header: the scoring single-source (see AGENTS.md).
+// History persists and serves exactly what the scanner produced.
+export type { HeaderResult };
 
 export interface ScanHistory {
   _id?: ObjectId;
@@ -20,7 +14,7 @@ export interface ScanHistory {
   score: number;
   maxScore: number;
   headers: HeaderResult[];
-  catMessage: string;
+  gradeMessage: string;
   isPublic: boolean;
   shareToken?: string;
   scheduledScanId?: ObjectId;
@@ -37,4 +31,5 @@ export interface PaginatedScans {
 export interface ChartDataPoint {
   date: string;
   score: number;
+  grade: string;
 }

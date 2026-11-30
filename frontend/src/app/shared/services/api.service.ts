@@ -4,11 +4,10 @@ import { Observable } from 'rxjs';
 import { AuthService } from './auth.service.ts';
 import {
   ScanResult,
-  ScanRequest,
   CompareResult,
-  ShareResponse,
   ScheduledScan,
   ScheduleRequest,
+  ShareResponse,
 } from '../models/scan-result.ts';
 
 interface ScheduleUpdate {
@@ -26,11 +25,6 @@ export class ApiService {
   private getHeaders(): HttpHeaders {
     const authHeaders = this.auth.getAuthHeaders();
     return new HttpHeaders(authHeaders);
-  }
-
-  // Scan
-  scan(request: ScanRequest): Observable<ScanResult> {
-    return this.http.post<ScanResult>('/api/scan', request, { headers: this.getHeaders() });
   }
 
   // History
@@ -71,8 +65,8 @@ export class ApiService {
     return this.http.get<ScanResult>(`/api/history/${id}`, { headers: this.getHeaders() });
   }
 
-  getChartData(url: string): Observable<Array<{ date: string; score: number }>> {
-    return this.http.get<Array<{ date: string; score: number }>>(
+  getChartData(url: string): Observable<Array<{ date: string; score: number; grade: string }>> {
+    return this.http.get<Array<{ date: string; score: number; grade: string }>>(
       `/api/history/chart/${encodeURIComponent(url)}`,
       { headers: this.getHeaders() },
     );
@@ -85,8 +79,12 @@ export class ApiService {
     });
   }
 
+  getSharedScan(token: string): Observable<ScanResult> {
+    return this.http.get<ScanResult>(`/api/share/${token}`);
+  }
+
   // Share
-  shareScan(id: string): Observable<ShareResponse> {
+  createShare(id: string): Observable<ShareResponse> {
     return this.http.post<ShareResponse>(
       `/api/scans/${id}/share`,
       {},
@@ -98,10 +96,6 @@ export class ApiService {
     return this.http.delete<{ success: boolean }>(`/api/scans/${id}/share`, {
       headers: this.getHeaders(),
     });
-  }
-
-  getSharedScan(token: string): Observable<ScanResult> {
-    return this.http.get<ScanResult>(`/api/share/${token}`);
   }
 
   // Schedules
@@ -126,10 +120,6 @@ export class ApiService {
 
   createSchedule(data: ScheduleRequest): Observable<ScheduledScan> {
     return this.http.post<ScheduledScan>('/api/schedules', data, { headers: this.getHeaders() });
-  }
-
-  getSchedule(id: string): Observable<ScheduledScan> {
-    return this.http.get<ScheduledScan>(`/api/schedules/${id}`, { headers: this.getHeaders() });
   }
 
   updateSchedule(id: string, data: ScheduleUpdate): Observable<ScheduledScan> {

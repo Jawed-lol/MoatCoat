@@ -1,60 +1,134 @@
 @if (result) {
-  <div class="report-card-container">
-    <header class="report-header">
-      <button class="btn-back" (click)="goBack()">← Back</button>
-      <h1>🐱 Moat Cat</h1>
-      <p class="subtitle">Security Header Report</p>
+  <div class="container report-page">
+    <header class="report-sheet sheet">
+      <div class="report-rule">
+        <div class="report-id">
+          <span class="report-title">Moat Coat</span>
+          <span class="report-kind ref">Security-header inspection</span>
+        </div>
+        <p class="report-site">
+          <span class="report-url">{{ result.url }}</span>
+          <span class="ref report-when">Inspected {{ result.scannedAt | date: 'medium' }}</span>
+        </p>
+      </div>
+
+      <div class="report-band">
+        <span class="stamp" [class]="stampClass(result.grade)">
+          <span class="stamp-grade">{{ result.grade }}</span>
+          <span class="stamp-score">{{ result.score }}/{{ result.maxScore }}</span>
+        </span>
+        <p class="report-message">{{ result.gradeMessage }}</p>
+        <div class="report-actions">
+          @if (canShare) {
+            @if (shareUrl) {
+              <button class="btn btn--sm btn--quiet" (click)="copyShare()">
+                {{ shareCopied ? 'Copied' : 'Copy link' }}
+              </button>
+              <button class="btn btn--sm btn--quiet" (click)="revokeShare()" [disabled]="sharing">
+                Revoke link
+              </button>
+            } @else {
+              <button class="btn btn--sm btn--quiet" (click)="createShare()" [disabled]="sharing">
+                {{ sharing ? 'Linking…' : 'Share' }}
+              </button>
+            }
+          }
+          <button class="btn btn--sm btn--quiet" (click)="reInspect()" [disabled]="reInspecting">
+            {{ reInspecting ? 'Inspecting…' : 'Re-inspect' }}
+          </button>
+          <button class="btn btn--sm btn--quiet" (click)="goBack()">Scan another site</button>
+        </div>
+      </div>
+      @if (shareUrl) {
+        <div class="report-share">
+          <label class="ref report-share-label" for="shareLink">
+            Public link &middot; anyone can read it, you can revoke it
+          </label>
+          <input id="shareLink" class="input input--ref" type="text" readonly [value]="shareUrl" />
+        </div>
+      }
+      @if (gradedErrorPage) {
+        <p class="ref report-error">
+          The site answered HTTP {{ result.statusCode }}, so this grades that error response. Its
+          headers may differ from your real pages.
+        </p>
+      }
+      @if (shareError) {
+        <p class="ref report-error">{{ shareError }}</p>
+      }
+      @if (error) {
+        <p class="ref report-error">{{ error }}</p>
+      }
     </header>
 
-    <main class="report-main">
-      <section class="grade-section">
-        <div class="grade-badge" [class]="getGradeClass(result.grade)">
-          <span class="grade-letter">{{ result.grade }}</span>
-          <span class="grade-score">{{ result.score }} / {{ result.maxScore }}</span>
-        </div>
-        <p class="cat-message">{{ result.catMessage }}</p>
-        <p class="scanned-info">
-          Scanned: {{ result.url }} • {{ result.scannedAt | date: 'medium' }}
-        </p>
-      </section>
-
-      <section class="headers-section">
-        <h2>Header Details</h2>
-        <div class="headers-list">
+    <div class="report-body">
+      <section class="chart-sheet sheet">
+        <h2 class="sheet-heading">Header transcript</h2>
+        <ol class="transcript">
           @for (header of result.headers; track header.name) {
-            <article class="header-card" [class]="getStatusClass(header.status)">
-              <header class="header-card-header">
-                <h3>{{ formatHeaderName(header.name) }}</h3>
-                <span class="status-badge" [class]="getStatusClass(header.status)">
-                  {{ header.status | titlecase }}
+            <li
+              class="transcript-row"
+              [class.transcript-row--open]="selected === header.name"
+              [class]="'transcript-row--' + statusClass(header.status)"
+            >
+              <button
+                class="transcript-button"
+                type="button"
+                (click)="select(header.name)"
+                [attr.aria-expanded]="selected === header.name"
+              >
+                <span class="transcript-name">{{ formatHeaderName(header.name) }}</span>
+                <span
+                  class="chart-bar weight-bar"
+                  [class]="'weight-bar weight-bar--' + statusClass(header.status)"
+                >
+                  <span
+                    class="weight-bar__fill"
+                    [style.width]="(header.score / header.maxScore) * 100 + '%'"
+                  ></span>
                 </span>
-              </header>
-
-              @if (header.present) {
-                <div class="header-value">
-                  <code>{{ header.value || '(empty)' }}</code>
-                </div>
-              } @else {
-                <div class="header-value missing">
-                  <em>Header not present</em>
-                </div>
-              }
-
-              <details class="explanation">
-                <summary>Why this matters</summary>
-                <div class="explanation-content">
-                  <p>{{ header.explanation }}</p>
-                  <div class="fix"><strong>How to fix:</strong> {{ header.fix }}</div>
-                </div>
-              </details>
-            </article>
+                <span class="ref transcript-score">{{ header.score }} / {{ header.maxScore }}</span>
+                <span class="tag" [class]="'tag tag--' + statusClass(header.status)">{{
+                  header.status | titlecase
+                }}</span>
+              </button>
+              <p class="transcript-note">{{ header.explanation }}</p>
+            </li>
           }
-        </div>
+        </ol>
       </section>
 
-      <section class="actions">
-        <button class="btn btn-primary" (click)="goBack()">Scan Another Site</button>
-      </section>
-    </main>
+      <!-- The erratum slip: the citation and the fix for the open row. -->
+      <aside class="slip-slot" aria-live="polite">
+        @if (selectedHeader) {
+          <div class="slip">
+            <p class="ref slip-ref">Erratum · {{ formatHeaderName(selectedHeader.name) }}</p>
+            <h3 class="slip-heading">{{ selectedHeader.explanation }}</h3>
+            <p class="slip-fix">{{ selectedHeader.fix }}</p>
+            @if (selectedHeader.present) {
+              <p class="ref slip-value">
+                Found: <code>{{ selectedHeader.value || '(empty)' }}</code>
+              </p>
+            } @else {
+              <p class="ref slip-value">Not present in the response.</p>
+            }
+            <button
+              class="btn btn--sm btn--primary"
+              (click)="reInspect()"
+              [disabled]="reInspecting"
+            >
+              {{ reInspecting ? 'Inspecting…' : 'Re-inspect and re-stamp' }}
+            </button>
+          </div>
+        } @else {
+          <div class="slip slip--empty">
+            <p class="hint">
+              Open any header row to read its citation and the fix, then re-inspect to stamp the new
+              grade.
+            </p>
+          </div>
+        }
+      </aside>
+    </div>
   </div>
 }

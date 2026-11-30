@@ -1,0 +1,163 @@
+@use './_inspection-tokens' as *;
+
+/* The masthead is the first chart rule: a strip of stock clipped to the
+   board top edge, with the wordmark stamped into it and the navigation ruled
+   in on the right. The links and focus ring are ink/slate on stock. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1;
+}
+
+.masthead {
+  /* A strip of stock clipped to the board top edge (DESIGN.md:199, The One Sheet
+     Rule). Ink on stock keeps the wordmark, the nav links and the global focus
+     ring legible; painting the board instead drops that ring to 1.9:1. */
+  background: var(--stock);
+  border-bottom: 1px solid var(--rule);
+}
+
+.masthead-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  min-height: 4.5rem;
+}
+
+/* ---- Wordmark ---- */
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--ink);
+}
+
+.wordmark-device {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--slate-deep);
+}
+
+.wordmark-device svg {
+  width: 100%;
+  height: 100%;
+}
+
+.wordmark-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.wordmark-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+.wordmark-sub {
+  /* 0.8125rem = 13px, at the ref floor (DESIGN.md:136). */
+  font-size: 0.8125rem;
+  color: var(--slate-deep);
+  text-transform: uppercase;
+}
+
+/* ---- Masthead navigation ---- */
+.masthead-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.masthead-link {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--track-display);
+  font-size: 0.875rem;
+  color: var(--ink);
+  padding: var(--space-xs) 0;
+  border-bottom: 2px solid transparent;
+}
+
+.masthead-link:hover {
+  border-bottom-color: var(--slate-deep);
+}
+
+.masthead-link.is-current {
+  /* The current route is marked by a rule in ink, never alarm (DESIGN.md:199, :126).
+     The alarm is reserved for a missing header or a wrong field. */
+  border-bottom-color: var(--ink);
+}
+
+.masthead-nav .btn--primary {
+  margin-left: var(--space-sm);
+}
+
+/* ---- Colophon: the same chart rule, at the foot ---- */
+.colophon {
+  border-top: 1px solid var(--rule);
+  padding: var(--space-xl) 0 var(--space-2xl);
+}
+
+.colophon-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.colophon-note {
+  color: var(--stock);
+  opacity: 0.85;
+  font-size: 0.9375rem;
+  max-width: var(--measure);
+}
+
+.colophon-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+}
+
+.colophon-links a {
+  /* 24px is the WCAG 2.2 SC 2.5.8 minimum target height. */
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--slate-on-board);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-color: var(--rule-on-board-underline);
+}
+
+.colophon-links a:hover {
+  color: var(--stock);
+}
+
+.colophon-copy {
+  color: var(--slate-on-board);
+}
+
+@media (max-width: 720px) {
+  .masthead-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+  }
+
+  .masthead-nav {
+    flex-wrap: wrap;
+  }
+}

@@ -1,53 +1,90 @@
-<div class="history-container">
-  <header class="history-header">
-    <h1>🐱 Scan History</h1>
-    <div class="header-actions">
-      <button class="btn btn-secondary" (click)="logout()">Logout</button>
-      <button class="btn btn-primary" (click)="newScan()">New Scan</button>
+<!-- The register: every past inspection as a ruled line in the field chart. -->
+<div class="container register-page">
+  <header class="register-head">
+    <div class="stack">
+      <h1>Inspection register</h1>
+      <p class="register-sub">
+        Past scans of your sites, newest first. Nothing is kept but headers.
+      </p>
+    </div>
+    <div class="register-actions">
+      <button class="btn btn--primary" (click)="newScan()">New inspection</button>
     </div>
   </header>
 
   @if (loading) {
-    <div class="loading-state">
-      <div class="spinner"></div>
-      <p>Loading your scans...</p>
-    </div>
+    <div class="loading ref" role="status">Reading the register…</div>
   } @else if (error) {
-    <div class="alert error">{{ error }}</div>
+    <div class="sheet sheet-pad">
+      <p class="field-error">{{ error }}</p>
+      <button class="btn btn--primary" (click)="newScan()">Inspect anyway</button>
+    </div>
   } @else if (history.length === 0) {
-    <div class="empty-state">
-      <p class="empty-message">No scans yet</p>
-      <p class="empty-hint">Scan a website to see your history here</p>
-      <button class="btn btn-primary" (click)="newScan()">Scan Your First Site</button>
+    <div class="sheet sheet-pad empty">
+      <p>No inspections yet.</p>
+      <p class="hint">Run one and it lands here, graded and stamped.</p>
+      <button class="btn btn--primary btn--lg" (click)="newScan()">Inspect your first site</button>
     </div>
   } @else {
-    <div class="history-list">
+    <ol class="register sheet">
       @for (scan of history; track scan._id) {
-        <article class="history-item" (click)="viewScan(scan._id)">
-          <div class="scan-info">
-            <div class="scan-url">{{ scan.url }}</div>
-            <div class="scan-meta">
-              <span class="scan-date">{{ formatDate(scan.scannedAt) }}</span>
-              <span class="scan-score">{{ scan.score }} / {{ scan.maxScore }}</span>
-            </div>
-          </div>
-          <div class="grade-badge" [class]="getGradeClass(scan.grade)">
-            {{ scan.grade }}
-          </div>
-        </article>
+        <li class="register-row">
+          <input
+            type="checkbox"
+            class="register-pick"
+            [checked]="picked.includes(scan)"
+            (change)="togglePick(scan)"
+            [attr.aria-label]="'Pick ' + scan.url + ' for comparison'"
+          />
+          <a class="register-url" [routerLink]="['/history', scan._id]">{{ scan.url }}</a>
+          <span class="register-score ref">{{ scan.score }} / {{ scan.maxScore }}</span>
+          <span class="register-date ref">{{ formatDate(scan.scannedAt) }}</span>
+          <span class="stamp stamp--row" [class]="stampClass(scan.grade)">
+            <span class="stamp-grade">{{ scan.grade }}</span>
+          </span>
+          <button class="register-trend" type="button" (click)="loadChartData(scan.url)">
+            Trend
+          </button>
+        </li>
       }
-    </div>
+    </ol>
 
-    @if (totalPages > 1) {
-      <nav class="pagination">
-        <button class="btn btn-secondary" (click)="prevPage()" [disabled]="page === 1">
-          ← Previous
+    @if (picked.length === 2) {
+      <div class="register-compare">
+        <button class="btn btn--primary" type="button" (click)="comparePicked()">
+          Compare the two picked inspections
         </button>
-        <span class="page-info">Page {{ page }} of {{ totalPages }} ({{ total }} total)</span>
-        <button class="btn btn-secondary" (click)="nextPage()" [disabled]="page === totalPages">
-          Next →
+      </div>
+    } @else {
+      <p class="register-sub">Tick two inspections to compare them.</p>
+    }
+
+    @if (hasMultiplePages) {
+      <nav class="pagination">
+        <button class="btn btn--sm btn--quiet" (click)="prevPage()" [disabled]="page === 1">
+          &larr; Previous
+        </button>
+        <span class="ref page-info">Page {{ page }} of {{ totalPages }} · {{ total }} total</span>
+        <button
+          class="btn btn--sm btn--quiet"
+          (click)="nextPage()"
+          [disabled]="page === totalPages"
+        >
+          Next &rarr;
         </button>
       </nav>
+    }
+
+    @if (showChart) {
+      <section class="trend-sheet sheet">
+        <div class="trend-head">
+          <h2 class="trend-url">Score trend · {{ selectedUrl }}</h2>
+          <button class="btn btn--sm btn--quiet" (click)="closeChart()">Close</button>
+        </div>
+        <div class="trend-canvas">
+          <canvas #chartCanvas aria-label="Score trend chart"></canvas>
+        </div>
+      </section>
     }
   }
 </div>

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../shared/services/api.service';
@@ -37,12 +37,21 @@ interface ChartDataPoint {
   templateUrl: './history.html',
   styleUrl: './history.scss',
 })
-export class HistoryComponent implements OnInit {
+export class HistoryComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   readonly stampClass = stampClass;
+
+  // Chart.js holds a canvas reference and its own listeners; without this, every
+  // return to the route mounts a second live chart on a fresh canvas.
+  ngOnDestroy(): void {
+    if (this.chart) {
+      this.chart.destroy();
+      this.chart = null;
+    }
+  }
 
   @ViewChild('chartCanvas') chartCanvas!: ElementRef<HTMLCanvasElement>;
 

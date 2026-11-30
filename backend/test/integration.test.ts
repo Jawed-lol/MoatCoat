@@ -527,6 +527,31 @@ describe('History chart URLs', () => {
     expect(res.body).toHaveLength(1);
     expect(res.body[0].score).toBe(85);
   });
+
+  it('finds the same points for a URL that only differs by its root slash', async () => {
+    await client
+      .db('test')
+      .collection('scans')
+      .insertOne({
+        userId: new ObjectId(userId),
+        url: 'https://example.com/',
+        scannedAt: new Date(),
+        grade: 'C',
+        score: 70,
+        maxScore: 100,
+        headers: [],
+        gradeMessage: 'Room to grow.',
+        isPublic: false,
+      });
+
+    const res = await request(app)
+      .get(`/api/history/chart/${encodeURIComponent('https://example.com')}`)
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].score).toBe(70);
+  });
 });
 
 describe('Rate limiting', () => {

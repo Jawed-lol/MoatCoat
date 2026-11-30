@@ -226,3 +226,28 @@ describe('History Service', () => {
     expect(found).toBeNull();
   });
 });
+
+describe('meController', () => {
+  it('answers 401 when the route lost its authMiddleware', async () => {
+    // authMiddleware runs ahead of it on the real app, so this is the shape of a
+    // future route that mounts the controller without it. The guard keeps the
+    // failure a client error instead of a 500 from new ObjectId('').
+    const { meController } = await import('../src/auth/auth.controller.js');
+    const calls = { status: 0, body: undefined as unknown };
+    const res = {
+      status(code: number) {
+        calls.status = code;
+        return this;
+      },
+      json(body: unknown) {
+        calls.body = body;
+        return this;
+      },
+    };
+
+    await meController({} as never, res as never);
+
+    expect(calls.status).toBe(401);
+    expect(calls.body).toEqual({ error: 'Authentication required' });
+  });
+});

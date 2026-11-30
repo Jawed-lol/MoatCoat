@@ -57,7 +57,13 @@ export async function loginController(req: Request, res: Response): Promise<void
 
 export async function meController(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const user = await getUserById(req.user?.userId ?? '');
+    // No userId means the route lost its authMiddleware; that is an auth problem, not
+    // a database problem, and getUserById would otherwise throw inside new ObjectId('').
+    if (!req.user?.userId) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    const user = await getUserById(req.user.userId);
     if (!user) {
       res.status(404).json({ error: 'User not found' });
       return;

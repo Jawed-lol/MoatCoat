@@ -85,8 +85,12 @@ export async function getScanById(userId: string, scanId: string): Promise<ScanH
 
 export async function getScanHistoryByUrl(userId: string, url: string): Promise<ChartDataPoint[]> {
   const scans = scansCollection();
+  // Stored URLs are the post-fetch normalised form, which always carries a trailing
+  // slash on the root path. A pasted URL usually does not, so the same page used to
+  // look empty. Query both spellings rather than rewriting stored data.
+  const candidates = chartUrlCandidates(url);
   const items = await scans
-    .find({ userId: new ObjectId(userId), url })
+    .find({ userId: new ObjectId(userId), url: { $in: candidates } })
     .sort({ scannedAt: 1 })
     .project({ scannedAt: 1, score: 1, grade: 1, _id: 0 })
     .toArray();
@@ -96,6 +100,19 @@ export async function getScanHistoryByUrl(userId: string, url: string): Promise<
     score: item.score,
     grade: item.grade,
   }));
+}
+
+/** The stored form plus the form a pasted URL would take, deduped. */
+function chartUrlCandidates(value: string): string[] {
+  let normalised: string;
+  try {
+    normalised = new URL(value).toString();
+  } catch {
+    // Not a URL at all: compare it verbatim rather than dropping the lookup.
+    return [value];
+  }
+  const withoutTrailingSlash = normalised.replace(/\/$/, '');
+  return [...new Set([normalised, withoutTrailingSlash])];
 }
 
 export async function getScanByShareToken(token: string): Promise<ScanHistory | null> {

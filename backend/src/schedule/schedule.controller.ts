@@ -1,6 +1,6 @@
 import { AuthRequest } from '../auth/auth.middleware.js';
 import { Response } from 'express';
-import { httpUrlSchema } from '../middleware/validation.js';
+import { httpUrlSchema, pagination } from '../middleware/validation.js';
 import {
   createSchedule,
   getSchedules,
@@ -51,8 +51,7 @@ export async function createScheduleController(req: AuthRequest, res: Response):
 
 export async function listSchedulesController(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const page = Math.max(1, parseInt((req.query.page as string) || '1', 10));
-    const limit = Math.min(50, Math.max(1, parseInt((req.query.limit as string) || '20', 10)));
+    const { page, limit } = pagination(req.query);
     const result = await getSchedules(req.user?.userId ?? '', page, limit);
     res.json(result);
   } catch {

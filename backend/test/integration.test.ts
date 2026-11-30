@@ -74,6 +74,36 @@ describe('Scan and History', () => {
     expect(res.body.scans).toBeDefined();
     expect(Array.isArray(res.body.scans)).toBe(true);
   });
+
+  it('falls back to the default page when ?page is not a number', async () => {
+    // parseInt('abc') is NaN, which used to be echoed back to the client as page: null.
+    const res = await request(app)
+      .get('/api/history?page=abc')
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.page).toBe(1);
+    expect(Number.isFinite(res.body.page)).toBe(true);
+  });
+
+  it('falls back to the default page when ?page is negative or fractional', async () => {
+    const below = await request(app)
+      .get('/api/history?page=-5')
+      .set('Authorization', `Bearer ${token}`);
+    expect(below.body.page).toBe(1);
+
+    const fractional = await request(app)
+      .get('/api/history?page=1.9')
+      .set('Authorization', `Bearer ${token}`);
+    expect(fractional.body.page).toBe(1);
+  });
+
+  it('caps ?limit at 50', async () => {
+    const res = await request(app)
+      .get('/api/history?limit=500')
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.limit).toBe(50);
+  });
 });
 
 describe('Compare endpoint', () => {

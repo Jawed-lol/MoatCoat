@@ -90,11 +90,3 @@ export interface ScheduleRequest {
   url: string;
   frequency: 'daily' | 'weekly' | 'monthly';
 }
-
-export interface PaginatedSchedules {
-  schedules: ScheduledScan[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}

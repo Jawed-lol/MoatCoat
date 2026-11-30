@@ -55,6 +55,6 @@ describe('MongoDB reconnect after a late first connect', () => {
       const probe = await getDB().collection('reconnect-probe').findOne({ ok: true });
       expect(probe?.ok).toBe(true);
     },
-    { timeout: 30000 },
+    { timeout: 30000 }
   );
 });

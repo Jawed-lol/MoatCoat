@@ -20,9 +20,11 @@ colors:
   slate-deep: "#27414b"
   slate-on-board: "#8fb0ba"
   stamp-pass: "#1d5a45"
+  stamp-mid: "#221f1a"
   stamp-fail: "#9a2c22"
   rule: "#cec7b5"
   rule-quiet: "#ded7c6"
+  rule-strong: "#221f1a"
 typography:
   display:
     fontFamily: "Oswald Variable, Arial Narrow, sans-serif"
@@ -43,11 +45,12 @@ typography:
     lineHeight: 1.6
     letterSpacing: "0.02em"
 rounded:
-  sm: "4px"
-  sheet: "2px"
-  md: "12px"
-  lg: "12px"
-  xl: "16px"
+  radius-sm: "4px"
+  radius-sheet: "2px"
+  radius-md: "12px"
+  radius-lg: "12px"
+  radius-xl: "16px"
+  radius-full: "9999px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -155,9 +158,11 @@ Content sits in a 1240px container, centred, with 48px vertical rhythm between m
 Depth is flat with one exception: sheets sit on the board. Shadows exist to lift a sheet of stock off the dark ground — an offset ink shadow plus a soft diffuse one, never a drop shadow alone. No hover lift, no scale on hover, no blur layers.
 
 ### Shadow Vocabulary
-- **sm** (`1px 1px 0 rgb(12 31 25 / 0.06), 3px 3px 8px rgb(12 31 25 / 0.08)`): a sheet at rest inside another sheet (a field band, a row hover).
+- **shadow-sm** (`1px 1px 0 rgb(12 31 25 / 0.06), 3px 3px 8px rgb(12 31 25 / 0.08)`): a sheet at rest inside another sheet (a field band, a row hover).
 - **shadow** (`2px 2px 0 rgb(12 31 25 / 0.06), 8px 8px 18px rgb(12 31 25 / 0.12)`): the standard sheet on the board.
-- **lg** (`3px 3px 0 rgb(12 31 25 / 0.05), 16px 16px 30px rgb(12 31 25 / 0.16)`): the focal sheet — the transcript on the marketing hero, the shared report.
+- **shadow-lg** (`3px 3px 0 rgb(12 31 25 / 0.05), 16px 16px 30px rgb(12 31 25 / 0.16)`): the focal sheet — the transcript on the marketing hero, the shared report.
+
+The token names are the contract; a rename in code is a rename here.
 
 ### Named Rules
 **The Paper-Is-Clipped Rule.** Sheets are square (2px radius) like clipped paper. Only interactive controls carry the 12px radius floor. A rounded card is a bug.

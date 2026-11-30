@@ -10,6 +10,14 @@ import {
   MAX_SCHEDULES_PER_USER,
 } from './schedule.service.js';
 
+const SCHEDULE_FREQUENCIES = ['daily', 'weekly', 'monthly'] as const;
+
+type ScheduleFrequency = (typeof SCHEDULE_FREQUENCIES)[number];
+
+function isScheduleFrequency(value: unknown): value is ScheduleFrequency {
+  return SCHEDULE_FREQUENCIES.includes(value as ScheduleFrequency);
+}
+
 export async function createScheduleController(req: AuthRequest, res: Response): Promise<void> {
   try {
     const { url, frequency } = req.body;
@@ -22,7 +30,7 @@ export async function createScheduleController(req: AuthRequest, res: Response):
       res.status(400).json({ error: urlResult.error.issues[0].message });
       return;
     }
-    if (!['daily', 'weekly', 'monthly'].includes(frequency)) {
+    if (!isScheduleFrequency(frequency)) {
       res.status(400).json({ error: 'Invalid frequency' });
       return;
     }
@@ -80,6 +88,12 @@ export async function updateScheduleController(req: AuthRequest, res: Response):
       return;
     }
     const { frequency, isActive } = req.body;
+    // calculateNextRun throws on an unknown frequency; rejecting it here keeps it a 400
+    // like the create route, instead of a 500 from the catch below.
+    if (frequency !== undefined && !isScheduleFrequency(frequency)) {
+      res.status(400).json({ error: 'Invalid frequency' });
+      return;
+    }
     const schedule = await updateSchedule(req.user?.userId ?? '', scheduleId, {
       frequency,
       isActive,

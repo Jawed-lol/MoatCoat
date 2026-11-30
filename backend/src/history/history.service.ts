@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { getScansCollection } from '../db/mongo.js';
 import { ScanHistory, PaginatedScans, HeaderResult, ChartDataPoint } from './history.model.js';
 import { ObjectId } from 'mongodb';
@@ -104,7 +105,6 @@ export async function getScanByShareToken(token: string): Promise<ScanHistory | 
 }
 
 export async function generateShareToken(scanId: string, userId: string): Promise<string> {
-  const { randomBytes } = await import('crypto');
   const scans = scansCollection();
   const scan = await scans.findOne({ _id: new ObjectId(scanId), userId: new ObjectId(userId) });
   if (!scan) throw new Error('Scan not found');
@@ -116,10 +116,13 @@ export async function generateShareToken(scanId: string, userId: string): Promis
   return token;
 }
 
-export async function revokeShareToken(scanId: string, userId: string): Promise<void> {
+export async function revokeShareToken(scanId: string, userId: string): Promise<boolean> {
   const scans = scansCollection();
-  await scans.updateOne(
-    { _id: new ObjectId(scanId), userId: new ObjectId(userId) },
+  // isPublic in the filter: a scan that is not yours or not shared matches nothing, so
+  // the caller can tell a real revoke from an attempt it must answer 404 to.
+  const result = await scans.updateOne(
+    { _id: new ObjectId(scanId), userId: new ObjectId(userId), isPublic: true },
     { $set: { isPublic: false }, $unset: { shareToken: '' } }
   );
+  return result.modifiedCount > 0;
 }

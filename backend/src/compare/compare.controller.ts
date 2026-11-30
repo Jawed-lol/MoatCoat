@@ -135,7 +135,11 @@ export async function revokeShareController(req: AuthRequest, res: Response): Pr
       return;
     }
 
-    await revokeShareToken(scanId, req.user?.userId ?? '');
+    const revoked = await revokeShareToken(scanId, req.user?.userId ?? '');
+    if (!revoked) {
+      res.status(404).json({ error: 'Scan not found' });
+      return;
+    }
     res.json({ success: true });
   } catch {
     res.status(500).json({ error: 'Failed to revoke share link' });

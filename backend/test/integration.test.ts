@@ -298,6 +298,47 @@ describe('Share endpoints', () => {
     const res = await request(app).get(`/api/share/${shareToken}`);
     expect(res.status).toBe(404);
   });
+
+  it('refuses to revoke a scan owned by another user', async () => {
+    const owner = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'test@compare.com', password: 'password123' })
+      .set('Content-Type', 'application/json');
+    const ownerToken = owner.body.accessToken;
+
+    const shared = await request(app)
+      .post(`/api/scans/${scanId}/share`)
+      .set('Authorization', `Bearer ${ownerToken}`);
+    const shareToken = shared.body.shareToken;
+    expect(shareToken).toBeDefined();
+
+    const interloper = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'interloper@example.com', password: 'password123' })
+      .set('Content-Type', 'application/json');
+
+    const revoked = await request(app)
+      .delete(`/api/scans/${scanId}/share`)
+      .set('Authorization', `Bearer ${interloper.body.accessToken}`);
+
+    expect(revoked.status).toBe(404);
+
+    // The owner's link must still work: the revoke matched nothing, so nothing changed.
+    const stillShared = await request(app).get(`/api/share/${shareToken}`);
+    expect(stillShared.status).toBe(200);
+    expect(stillShared.body.isShared).toBe(true);
+  });
+
+  it('lets the owner revoke their own scan after a stranger tried to', async () => {
+    // Re-share after the interloper's no-op revoke.
+    await request(app).post(`/api/scans/${scanId}/share`).set('Authorization', `Bearer ${token}`);
+
+    const res = await request(app)
+      .delete(`/api/scans/${scanId}/share`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
 });
 
 describe('Schedule endpoints', () => {
@@ -399,6 +440,23 @@ describe('Schedule endpoints', () => {
     expect(res.status).toBe(200);
     expect(res.body.frequency).toBe('monthly');
     expect(res.body.isActive).toBe(false);
+  });
+
+  it('rejects an unknown frequency on update with 400, not 500', async () => {
+    const createRes = await request(app)
+      .post('/api/schedules')
+      .send({ url: 'https://example.com', frequency: 'daily' })
+      .set('Authorization', `Bearer ${token}`)
+      .set('Content-Type', 'application/json');
+    const scheduleId = createRes.body._id;
+
+    const res = await request(app)
+      .patch(`/api/schedules/${scheduleId}`)
+      .send({ frequency: 'yearly' })
+      .set('Authorization', `Bearer ${token}`)
+      .set('Content-Type', 'application/json');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Invalid frequency');
   });
 
   it('deletes a schedule', async () => {
